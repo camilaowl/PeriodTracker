@@ -1,0 +1,30 @@
+# Android Studio and IntelliJ IDEA
+.idea/
+*.iml
+captures/
+.navigation/
+
+# Local SDK settings and Gradle caches
+local.properties
+.gradle/
+.kotlin/
+
+# Generated build outputs
+**/build/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Signing keys and diagnostic files
+*.jks
+*.keystore
+*.hprof
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
