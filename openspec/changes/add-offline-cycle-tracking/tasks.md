@@ -14,8 +14,8 @@
 
 ## 3. ViewModel and Compose Tracking Experience
 
-- [ ] 3.1 Add the app dependency container and a ViewModel that combines observable period history with derived insights and handles add, finish, edit, and delete actions; verify ViewModel tests with a fake repository show immediate state refresh and preserve validation errors.
-- [ ] 3.2 Replace the sample greeting with an accessible Material 3 dashboard showing the primary period action, average cycle, estimated next period, estimated ovulation, possible fertile window, and appropriate empty/limited/variable/late states; verify Compose tests assert the visible states and semantic labels for representative histories.
+- [ ] 3.1 Add the app dependency container plus `CycleTrackingUiState`, `CycleTrackingEvent`, and `CycleTrackingEffect` MVI contracts, and implement a ViewModel that exposes state and a non-replaying effect flow while handling all user intents; verify ViewModel tests with a fake repository cover event-to-state transitions, validation persistence, repository refresh, event-to-effect emission, and effect non-replay.
+- [ ] 3.2 Replace the sample greeting with a navigation-facing `CycleTrackingScreen` that owns the ViewModel, collects state/effects lifecycle-aware, and obtains navigation from its CompositionLocal, plus a stateless `CycleTrackingContent(state, onEvent)` dashboard; verify Content tests assert representative rendering and emitted events, and Screen tests with a fake navigation CompositionLocal cover navigation and toast/snackbar effects.
 - [ ] 3.3 Implement the reusable start/end date editor with ongoing-period support, field/form errors, and save/cancel behavior; verify Compose tests cover completed and ongoing entry, finishing a period, future/end-before-start/overlap rejection, and preserving user input after an error.
 - [ ] 3.4 Implement the newest-first history list with bleeding duration, edit, confirmed delete, and all user-facing copy in string resources; verify Compose tests cover ordering, edit refresh, deletion confirmation/cancel, deletion refresh, and date formatting.
 

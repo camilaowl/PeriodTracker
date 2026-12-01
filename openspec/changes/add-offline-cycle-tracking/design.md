@@ -13,7 +13,7 @@ Period dates alone cannot identify an exact ovulation day. The American Society 
 - Make local period records the single source of truth and recompute derived insights whenever history changes.
 - Work from the first launch without connectivity, accounts, background services, or remote configuration.
 - Prevent Android backup and transfer mechanisms from copying the health records.
-- Keep the initial architecture proportionate to a small single-module application while leaving clear package boundaries.
+- Keep the initial architecture proportionate to a small single-module application while organizing code by feature, with explicit layer boundaries inside every feature.
 
 **Non-Goals:**
 - Detecting or confirming ovulation through hormones, basal body temperature, cervical mucus, wearables, or clinical data.
@@ -22,26 +22,86 @@ Period dates alone cannot identify an exact ovulation day. The American Society 
 
 ## Decisions
 
-### Use a single-module layered architecture
+### Use a single-module feature-first architecture
 
-Keep the existing `app` module and separate code by responsibility:
-- `data`: Room entity, DAO, database, and repository implementation.
-- `domain`: period model, validation, cycle estimator, and repository contract.
-- `ui`: screen state, ViewModel, Compose screens/components, and date formatting.
+Keep the existing `app` Gradle module, but organize its Kotlin packages by feature first and by layer second. The initial product is one cohesive `cycletracking` feature because period history and cycle estimates operate on the same records and user flow:
 
-The activity creates the app-level dependencies and hosts one ViewModel. The ViewModel combines the repository's observable history with the pure estimator to expose immutable screen state. This avoids a dependency-injection framework for the small initial scope while keeping construction replaceable in tests.
+```text
+com.ca.periodtracker/
+├── app/                         # Activity, app composition, dependency wiring
+├── core/
+│   ├── database/                # Room database setup and migrations
+│   ├── data/
+│   │   ├── dao/                 # Shared Room DAOs
+│   │   └── entity/              # Shared entities and their mapping extensions
+│   ├── model/                   # Shared Android-independent domain models
+│   └── designsystem/
+│       ├── theme/               # Material theme, colors, typography, shapes
+│       └── components/          # Reusable Compose components
+└── feature/
+    └── cycletracking/
+        ├── data/                # Feature repository implementations using core storage
+        ├── domain/              # Contracts, validation, estimates, feature-only models
+        └── presentation/        # MVI contract, ViewModel, Screen/Content composables
+```
+
+Every future feature follows the same `data`, `domain`, and `presentation` split instead of adding new application-wide layer packages. Persistence primitives and domain models intentionally shared by multiple features live under `core`; feature-specific behavior and types remain inside their feature.
+
+`core/designsystem` owns only the application theme and genuinely reusable Compose components. Android resources remain in the app's normal resource directories and are not owned by the design-system package. Feature-specific screens and components remain in that feature's `presentation` layer.
+
+`core/database` owns the Room database class, construction, and migrations. `core/data` owns shared DAOs and entities. Each entity source file also owns that entity's mapping extension functions, such as `PeriodEntity.toDomain()` and any reverse mapping needed for writes, rather than using a separate mapper package. `core/model` contains shared pure-Kotlin domain models such as `PeriodRecord`.
+
+Dependencies point inward: feature `presentation` depends on feature `domain`, feature `data` implements contracts defined by feature `domain`, and feature `domain` does not depend on Android, Room, Compose, or persistence. Feature `data` may depend on `core/database`, `core/data`, and `core/model`; feature `domain` may depend on `core/model`. `core/database` may depend on `core/data` to register shared entities and expose DAOs, while `core/data` may depend on Room and `core/model` but never on a feature. `core/model` depends on no Android or project layer. Feature presentation may depend on `core/designsystem`; data and domain may not. The `app` package owns composition and concrete dependency wiring.
+
+The app navigation graph invokes the feature's navigation-facing Screen composable. The Screen obtains its ViewModel and navigator, while the ViewModel combines observable history with the pure estimator. This avoids a dependency-injection framework for the small initial scope while keeping construction replaceable in tests.
 
 Alternatives considered:
-- Multiple Gradle modules would improve hard isolation but add disproportionate build and configuration overhead for the current one-screen starter.
+- Top-level `data`, `domain`, and `presentation` packages are familiar but scatter one feature across the project and become harder to navigate as features grow.
+- Splitting period history and cycle estimates into separate features now would introduce an unnecessary cross-feature data dependency because both operate on the same period records.
+- Multiple Gradle modules would enforce stronger isolation but add disproportionate build and configuration overhead for the current one-feature application; the package boundaries can become modules later.
 - Putting database calls and arithmetic directly in composables would be quicker initially but would couple lifecycle, persistence, and calculation behavior and make tests brittle.
+
+### Use MVI in the presentation layer
+
+The cycle-tracking presentation layer uses a unidirectional MVI contract:
+- `CycleTrackingUiState` is an immutable data class containing every persistent, renderable value needed to reconstruct the screen, including history, insights, editor state, loading flags, and validation messages.
+- `CycleTrackingEvent` is a sealed interface of user intents such as starting, finishing, editing, saving, or deleting a period. The UI sends every interaction through `viewModel.onEvent(event)`.
+- `CycleTrackingEffect` is a sealed interface for one-time actions such as showing a toast or snackbar and navigating. Effects never live in `UiState`, so recomposition or state re-collection cannot replay them.
+
+The ViewModel exposes `StateFlow<CycleTrackingUiState>` and a separate non-replaying `Flow<CycleTrackingEffect>`, backed by a buffered channel. Event handling updates state or emits an effect; composables never call repositories or use cases directly. Any transient editor input that must survive recreation is restored through `SavedStateHandle` and folded back into `UiState`.
+
+Split the feature entry point from its stateless rendering function:
+
+```kotlin
+@Composable
+fun CycleTrackingScreen(
+    viewModel: CycleTrackingViewModel = viewModel(),
+)
+
+@Composable
+fun CycleTrackingContent(
+    state: CycleTrackingUiState,
+    onEvent: (CycleTrackingEvent) -> Unit,
+)
+```
+
+`CycleTrackingScreen` is the function registered with navigation. It owns the ViewModel, collects `UiState` lifecycle-aware, collects effects once, obtains the navigator from the navigation CompositionLocal, and interprets navigation and toast/snackbar effects before delegating rendering to `CycleTrackingContent`.
+
+`CycleTrackingContent` receives only state and the ViewModel's event callback. It does not obtain a ViewModel, navigator, or side-effect dependency, which keeps it previewable and independently testable. Child editor and history composables follow the same state-down/event-up rule.
+
+Alternatives considered:
+- Passing separate callbacks for every interaction would expand the Screen/Content API and weaken the single intent stream.
+- Putting one-time actions in `UiState` would require consumed flags and could replay toasts or navigation after recreation.
+- Passing a navigation callback into `CycleTrackingScreen` is unnecessary because the Screen is inside the navigation boundary and can obtain the navigator from its CompositionLocal; the stateless Content remains navigation-agnostic.
 
 ### Persist date-only records with Room
 
-Add Room and store a `PeriodRecord` with a generated identifier, `startEpochDay`, and nullable `endEpochDay`. Map those values to `java.time.LocalDate` at the data boundary. A DAO emits all rows ordered by start date, and repository mutations run through one validator before writing.
+Configure Room in `core/database`. Store a `PeriodEntity` in `core/data/entity` with a generated identifier, `startEpochDay`, and nullable `endEpochDay`, and expose it through `PeriodDao` in `core/data/dao`. Keep the shared `PeriodRecord` domain model in `core/model`. `PeriodEntity.kt` co-locates extension functions that map between persistence values and the domain model, including conversion to `java.time.LocalDate`. The repository implementation in `feature/cycletracking/data` consumes the shared DAO, and repository mutations run through the feature's domain validator before writing.
 
 Epoch-day storage preserves calendar meaning across time zones and daylight-saving changes. Derived cycle lengths and predictions are not persisted; they are recalculated from current records so edits and deletions cannot leave stale insight rows.
 
 Alternatives considered:
+- Keeping entities and DAOs inside `feature/cycletracking/data` would preserve stricter feature ownership but would duplicate or expose feature internals once other features need the same period records.
 - Preferences or a serialized file offer less schema overhead but make overlap queries, atomic updates, and future migrations less robust.
 - Persisting prediction results would improve neither performance nor reliability at this scale and would introduce cache invalidation risk.
 
@@ -79,7 +139,7 @@ Replace the greeting with a scaffold containing:
 - Empty, limited-history, variable-cycle, and late states using plain language.
 - A newest-first history list whose rows open the editor and expose a confirmed delete action.
 
-Use Material 3 date pickers, semantic labels, scalable typography, and string resources. A compact single-activity flow avoids adding navigation until the product needs multiple destinations.
+Use the theme and reusable Compose components from `core/designsystem` together with Material 3 date pickers, semantic labels, scalable typography, and standard app resources. `CycleTrackingScreen` supplies lifecycle, ViewModel, effect, and CompositionLocal navigation integration, while `CycleTrackingContent` renders the dashboard from state and emits events. A compact single-activity flow avoids adding additional destinations until the product needs them.
 
 ### Enforce offline-only behavior at application boundaries
 
@@ -91,7 +151,8 @@ Room stores data in the app-private sandbox. Clearing app data or uninstalling r
 
 - Local unit tests cover validation, chronological derivation, six-cycle selection, rounding, date boundaries, variability, late status, and safety-message state.
 - Instrumented Room tests cover persistence, ordering, update/delete behavior, and process-independent reopening of the database.
-- Compose tests cover empty entry, add/edit/end/delete flows, insight labels, insufficient-history messaging, and warnings. A manifest/configuration test checks the no-network and no-backup boundary.
+- ViewModel tests cover event-to-state transitions, event-to-effect emission, effect non-replay, and repository-driven state refresh.
+- Compose Content tests inject `UiState` and assert rendering plus emitted events without a ViewModel or navigator. Screen-level tests provide a fake navigation CompositionLocal and verify lifecycle-aware state/effect collection, navigation, and toast/snackbar effects. A manifest/configuration test checks the no-network and no-backup boundary.
 
 ## Risks / Trade-offs
 
@@ -104,7 +165,7 @@ Room stores data in the app-private sandbox. Clearing app data or uninstalling r
 ## Migration Plan
 
 1. Add Room, ViewModel/Compose lifecycle, and test dependencies without adding network-capable SDKs.
-2. Introduce the version-1 period database and domain validation/calculation layer; there is no production schema or user data to migrate from the placeholder app.
+2. Create the `feature/cycletracking/{data,domain,presentation}` vertical slice plus the minimal `app`, `core/database`, `core/data/{dao,entity}`, `core/model`, and `core/designsystem/{theme,components}` packages, then introduce the version-1 period database and domain validation/calculation layer; there is no production schema or user data to migrate from the placeholder app.
 3. Replace the sample UI with the dashboard, editor, and history flow.
 4. Disable backup/transfer, confirm the merged manifest has no network permissions, and run local plus instrumented tests.
 5. Rollback can remove the new code and version-1 database before release; after release, any schema rollback must preserve or explicitly discard local records through a reviewed migration.
