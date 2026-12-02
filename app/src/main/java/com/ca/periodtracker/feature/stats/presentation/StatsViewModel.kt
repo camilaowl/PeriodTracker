@@ -3,13 +3,14 @@ package com.ca.periodtracker.feature.stats.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.core.domain.*
+import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class StatsViewModel(
-    private val periods: PeriodRepository,
+    private val periods: CalendarRepository,
     private val dateSource: CurrentDateSource,
     private val calculator: CycleCalculator = CycleCalculator(),
 ) : ViewModel() {

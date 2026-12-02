@@ -21,6 +21,8 @@ import com.ca.periodtracker.core.designsystem.theme.*
 import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.*
 import com.ca.periodtracker.core.navigation.*
+import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
+import com.ca.periodtracker.feature.settings.domain.SettingsRepository
 import com.ca.periodtracker.feature.home.presentation.*
 import com.ca.periodtracker.feature.calendar.presentation.*
 import com.ca.periodtracker.feature.stats.presentation.*
@@ -239,7 +241,7 @@ private class FakeNavigator(initial: MainTab = MainTab.Home) : Navigator {
     override fun back() { navigate(MainTab.Home) }
 }
 
-private class UiPeriods(initial: List<PeriodRecord>) : PeriodRepository {
+private class UiPeriods(initial: List<PeriodRecord>) : CalendarRepository {
     private val records = MutableStateFlow(initial)
     override fun observePeriods() = records
     override suspend fun getPeriods() = records.value

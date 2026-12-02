@@ -24,4 +24,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "Period Tracker"
 include(":app")
- 
+include(":core-domain")
+include(":core-database")
+include(":core-data")

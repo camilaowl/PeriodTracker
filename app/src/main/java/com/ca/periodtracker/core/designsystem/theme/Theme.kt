@@ -38,7 +38,7 @@ object Theme {
 
 @Composable
 fun PeriodTrackerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {

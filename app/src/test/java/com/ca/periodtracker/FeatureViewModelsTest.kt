@@ -5,6 +5,9 @@ import com.ca.periodtracker.app.AppNavigationViewModel
 import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.*
 import com.ca.periodtracker.core.navigation.*
+import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
+import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
+import com.ca.periodtracker.feature.settings.domain.SettingsRepository
 import com.ca.periodtracker.feature.home.presentation.*
 import com.ca.periodtracker.feature.calendar.presentation.*
 import com.ca.periodtracker.feature.stats.presentation.*
@@ -280,7 +283,7 @@ class FeatureViewModelsTest {
     }
 }
 
-private class FakePeriods(private val today: () -> LocalDate) : PeriodRepository {
+private class FakePeriods(private val today: () -> LocalDate) : CalendarRepository {
     val records = MutableStateFlow<List<PeriodRecord>>(emptyList())
     var failWrite = false
     var failRead = false

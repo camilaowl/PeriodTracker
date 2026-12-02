@@ -41,9 +41,9 @@ fun PeriodTrackerApp(container: AppContainer, onExit: () -> Unit) {
     val factory = remember(container) {
         viewModelFactory {
             initializer { AppNavigationViewModel(createSavedStateHandle()) }
-            initializer { HomeViewModel(container.periodRepository, container.settingsRepository, container.dateSource, createSavedStateHandle()) }
-            initializer { CalendarViewModel(container.periodRepository, container.settingsRepository, container.dateSource, createSavedStateHandle()) }
-            initializer { StatsViewModel(container.periodRepository, container.dateSource) }
+            initializer { HomeViewModel(container.calendarRepository, container.settingsRepository, container.dateSource, createSavedStateHandle()) }
+            initializer { CalendarViewModel(container.calendarRepository, container.settingsRepository, container.dateSource, createSavedStateHandle()) }
+            initializer { StatsViewModel(container.calendarRepository, container.dateSource) }
             initializer { SettingsViewModel(container.settingsRepository, createSavedStateHandle()) }
         }
     }

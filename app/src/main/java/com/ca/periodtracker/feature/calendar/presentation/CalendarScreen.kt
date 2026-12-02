@@ -102,14 +102,15 @@ fun CalendarContent(state: CalendarUiState, onEvent: (CalendarEvent) -> Unit) {
             Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DaySummary(selectedInfo, state.prediction)
                 if (!state.selectedDate.isAfter(state.today) && !state.loading && !state.loadFailed) {
-                    selectedInfo.actualPeriod?.let { period ->
+                    val actualPeriod = selectedInfo.actualPeriod
+                    actualPeriod?.let { period ->
                         Button(onClick = { onEvent(CalendarEvent.EditPeriod(period.id)) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.edit_period)) }
                     }
                     val active = state.history.firstOrNull { it.isOngoing }
                     if (active != null && !state.selectedDate.isBefore(active.startDate)) {
                         OutlinedButton(onClick = { onEvent(CalendarEvent.EndPeriod) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.record_period_end)) }
                     }
-                    if (selectedInfo.actualPeriod == null || (selectedInfo.actualPeriod.isOngoing && state.selectedDate.isAfter(selectedInfo.actualPeriod.startDate))) {
+                    if (actualPeriod == null || (actualPeriod.isOngoing && state.selectedDate.isAfter(actualPeriod.startDate))) {
                         OutlinedButton(onClick = { onEvent(CalendarEvent.StartPeriod) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.record_period_start)) }
                     }
                 }

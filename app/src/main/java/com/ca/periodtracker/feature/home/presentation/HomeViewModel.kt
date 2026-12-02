@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
+import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
+import com.ca.periodtracker.feature.settings.domain.SettingsRepository
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -13,7 +16,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
-    private val periods: PeriodRepository,
+    private val periods: CalendarRepository,
     private val settings: SettingsRepository,
     private val dateSource: CurrentDateSource,
     private val saved: SavedStateHandle,
