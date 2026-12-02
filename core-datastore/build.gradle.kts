@@ -18,6 +18,7 @@ android {
 }
 
 dependencies {
+    api(project(":core-domain"))
     api(libs.androidx.datastore.preferences)
     api(libs.kotlinx.coroutines.core)
     implementation(libs.koin.android)

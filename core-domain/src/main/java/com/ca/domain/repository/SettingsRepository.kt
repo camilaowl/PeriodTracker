@@ -1,11 +1,14 @@
-package com.ca.periodtracker.feature.settings.domain
+package com.ca.domain.repository
 
-import com.ca.periodtracker.core.model.SettingParameter
-import com.ca.periodtracker.core.model.UserSettings
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
-    fun observeSettings(): Flow<UserSettings>
-    suspend fun getSettings(): UserSettings
-    suspend fun update(parameter: SettingParameter, days: Int): UserSettings
+    fun getAverageMenstruationDurationDays(): Flow<Int>
+    suspend fun setAverageMenstruationDurationDays(days: Int)
+
+    fun getAverageCycleDurationDays(): Flow<Int>
+    suspend fun setAverageCycleDurationDays(days: Int)
+
+    fun getAverageLutealPhaseDurationDays(): Flow<Int>
+    suspend fun setAverageLutealPhaseDurationDays(days: Int)
 }

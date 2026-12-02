@@ -7,7 +7,7 @@ import com.ca.periodtracker.core.model.*
 import com.ca.periodtracker.core.navigation.*
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
-import com.ca.periodtracker.feature.settings.domain.SettingsRepository
+import com.ca.domain.repository.SettingsRepository
 import com.ca.periodtracker.feature.home.presentation.*
 import com.ca.periodtracker.feature.calendar.presentation.*
 import com.ca.periodtracker.feature.stats.presentation.*

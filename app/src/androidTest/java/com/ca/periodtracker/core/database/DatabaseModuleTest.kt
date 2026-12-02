@@ -4,7 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ca.periodtracker.app.PeriodTrackerApplication
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
-import com.ca.periodtracker.feature.settings.domain.SettingsRepository
+import com.ca.domain.repository.SettingsRepository
 import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith

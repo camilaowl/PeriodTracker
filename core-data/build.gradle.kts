@@ -23,6 +23,7 @@ android {
 dependencies {
     implementation(project(":core-domain"))
     implementation(project(":core-database"))
+    implementation(project(":core-datastore"))
     implementation(libs.androidx.room3.runtime)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.koin.android)
