@@ -1,14 +1,13 @@
 package com.ca.domain.repository
 
+import com.ca.domain.model.AppPreferencies
+import com.ca.domain.model.UserPreferencies
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
-    fun getAverageMenstruationDurationDays(): Flow<Int>
-    suspend fun setAverageMenstruationDurationDays(days: Int)
-
-    fun getAverageCycleDurationDays(): Flow<Int>
-    suspend fun setAverageCycleDurationDays(days: Int)
-
-    fun getAverageLutealPhaseDurationDays(): Flow<Int>
-    suspend fun setAverageLutealPhaseDurationDays(days: Int)
+    fun appPreferencies(): Flow<AppPreferencies>
+    fun userPreferencies(): Flow<UserPreferencies>
+    suspend fun updateMenstruationDuration(days: Int)
+    suspend fun updateCycleDuration(days: Int)
+    suspend fun updateLutealPhaseDuration(days: Int)
 }
