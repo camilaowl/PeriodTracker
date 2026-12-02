@@ -1,25 +1,14 @@
 <resources>
     <string name="app_name">Period Tracker</string>
     <string name="local_only_notice">Stored only on this device. Uninstalling or clearing app data permanently deletes your history.</string>
-    <string name="start_today">Start today</string>
     <string name="add_period">Add period</string>
     <string name="edit_period">Edit period</string>
-    <string name="finish_period">Finish period</string>
-    <string name="period_history">Period history</string>
-    <string name="history_empty">No periods recorded yet.</string>
     <string name="start_date">Start date</string>
     <string name="end_date">End date</string>
     <string name="ongoing_period">Ongoing period</string>
     <string name="not_set">Not set</string>
-    <string name="ends_on">Ended %1$s</string>
-    <plurals name="bleeding_duration">
-        <item quantity="one">%1$d bleeding day</item>
-        <item quantity="other">%1$d bleeding days</item>
-    </plurals>
-    <string name="date_range">%1$s – %2$s</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
-    <string name="choose_date">Choose date</string>
     <string name="delete">Delete</string>
     <string name="delete_period_title">Delete period?</string>
     <string name="delete_period_message">This removes the entry permanently and recalculates your estimates.</string>
@@ -33,23 +22,105 @@
     <string name="end_before_start_error">End date must be on or after the start date.</string>
     <string name="overlap_error">These dates overlap a recorded period. Review the dates or edit the existing entry.</string>
     <string name="existing_ongoing_error">Finish or edit the existing ongoing period before adding another.</string>
-    <string name="insight_average_cycle">Recent average cycle</string>
-    <plurals name="insight_average_days">
+    <string name="tab_home">Home</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_statistics">Statistics</string>
+    <string name="tab_settings">Settings</string>
+    <string name="home_subtitle">Your cycle, at a glance.</string>
+    <string name="first_period_prompt">Record the start of your first period to begin. Your history stays on this device.</string>
+    <string name="period_started">Period Started</string>
+    <string name="period_ended">Period Ended</string>
+    <string name="confirm_date">Confirm date</string>
+    <string name="current_cycle_day">Cycle day</string>
+    <string name="cycle_day">Cycle Day %1$d</string>
+    <plurals name="ongoing_duration">
+        <item quantity="one">Ongoing bleeding: %1$d day</item>
+        <item quantity="other">Ongoing bleeding: %1$d days</item>
+    </plurals>
+    <string name="status_menstruation">Menstruation</string>
+    <string name="status_ovulation">Estimated ovulation day</string>
+    <string name="status_fertile">Estimated fertile window</string>
+    <string name="status_outside">Outside the estimated fertile window</string>
+    <string name="recorded_period">Recorded period</string>
+    <string name="recorded_menstruation">Menstruation · recorded</string>
+    <string name="predicted_period">Predicted period</string>
+    <string name="predicted_start">Predicted next period start</string>
+    <plurals name="days_until_period">
+        <item quantity="one">%1$d day until your estimated period</item>
+        <item quantity="other">%1$d days until your estimated period</item>
+    </plurals>
+    <string name="period_due_today">Estimated period due today</string>
+    <plurals name="days_past_prediction">
+        <item quantity="one">%1$d day past the estimated date</item>
+        <item quantity="other">%1$d days past the estimated date</item>
+    </plurals>
+    <string name="estimated_next_start">Estimated next start: %1$s</string>
+    <string name="estimated_ovulation_date">Estimated ovulation: %1$s</string>
+    <string name="estimated_fertile_dates">Estimated fertile window: %1$s – %2$s</string>
+    <string name="calendar_estimate_notice">Calendar estimates do not confirm ovulation or fertility and are not a reliable method of contraception.</string>
+    <string name="predictions_uncertain">The predicted start has passed. These estimates are uncertain until a new period is recorded.</string>
+    <string name="record_unavailable">This period is no longer available. Select another recorded period.</string>
+    <string name="resolve_active_period">Record the end of the ongoing period before starting another. No end date will be assigned automatically.</string>
+    <string name="today">Today</string>
+    <string name="selected_date">Selected date</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="calendar_legend">Calendar legend</string>
+    <string name="no_recorded_cycle">No recorded cycle for this date</string>
+    <string name="record_period_start">Record period start</string>
+    <string name="record_period_end">Record period end</string>
+    <string name="close">Close</string>
+    <string name="period_start_value">Period start: %1$s</string>
+    <string name="period_end_value">Period end: %1$s</string>
+    <string name="inclusive_end_hint">The end date is the last day of bleeding, included in the duration.</string>
+    <string name="average_cycle">Average cycle length</string>
+    <string name="average_period">Average period duration</string>
+    <string name="completed_cycles">Completed cycles</string>
+    <plurals name="days_value">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <plurals name="insight_sample_count">
-        <item quantity="one">based on %1$d cycle interval</item>
-        <item quantity="other">based on %1$d cycle intervals</item>
+    <string name="not_enough_data">Not enough data</string>
+    <plurals name="samples_used">
+        <item quantity="one">Based on %1$d completed sample</item>
+        <item quantity="other">Based on %1$d completed samples</item>
     </plurals>
-    <string name="insight_observed_range">Recent cycle range (days): %1$d–%2$d</string>
-    <string name="insight_estimated_next_period">Estimated next period start</string>
-    <string name="insight_estimated_ovulation">Estimated ovulation date</string>
-    <string name="insight_possible_fertile_window">Possible fertile window</string>
-    <string name="insight_no_periods">Record a period to begin your history. Estimates need at least two recorded period starts.</string>
-    <string name="insight_another_start_needed">Record another period start to calculate an average cycle and calendar estimates.</string>
-    <string name="insight_limited_history">These estimates are based on limited history: fewer than three cycle intervals.</string>
-    <string name="insight_variable_cycles">Your recent cycles vary by more than seven days. Calendar estimates are less reliable with variable cycles.</string>
-    <string name="insight_estimated_start_passed">The estimated period start has passed. Record your next period when it starts, or review your history.</string>
-    <string name="insight_safety_notice">Calendar estimates cannot confirm ovulation. Do not use these estimates for contraception or medical diagnosis.</string>
+    <string name="statistics_empty">Your cycle history will appear here after you record a period.</string>
+    <string name="chart_empty">Record another period start to see a completed cycle in the chart.</string>
+    <string name="current_cycle">Current cycle</string>
+    <string name="ongoing_cycle">Ongoing cycle</string>
+    <string name="cycle_history">Cycle history</string>
+    <string name="open_in_calendar">Open in Calendar to edit</string>
+    <string name="cycle_dates">Cycle: %1$s – %2$s</string>
+    <plurals name="cycle_length_value">
+        <item quantity="one">Cycle length: %1$d day</item>
+        <item quantity="other">Cycle length: %1$d days</item>
+    </plurals>
+    <plurals name="period_duration_value">
+        <item quantity="one">Period duration: %1$d day</item>
+        <item quantity="other">Period duration: %1$d days</item>
+    </plurals>
+    <string name="recent_cycles_chart">Recent cycle lengths</string>
+    <plurals name="average_line">
+        <item quantity="one">Average reference: %1$d day</item>
+        <item quantity="other">Average reference: %1$d days</item>
+    </plurals>
+    <plurals name="chart_accessibility">
+        <item quantity="one">Recent completed cycle lengths, with an average reference of %1$d day. Dates and lengths are listed below.</item>
+        <item quantity="other">Recent completed cycle lengths, with an average reference of %1$d days. Dates and lengths are listed below.</item>
+    </plurals>
+    <plurals name="chart_cycle_label">
+        <item quantity="one">%1$s – %2$s: %3$d day</item>
+        <item quantity="other">%1$s – %2$s: %3$d days</item>
+    </plurals>
+    <string name="settings_subtitle">Your personal prediction parameters.</string>
+    <string name="settings_averages_independent">Historical averages are calculated separately and never change these values.</string>
+    <string name="setting_period_duration">Menstrual period duration</string>
+    <string name="setting_cycle_length">Menstrual cycle length</string>
+    <string name="setting_luteal_phase">Luteal phase duration</string>
+    <string name="days_label">Days</string>
+    <string name="apply">Apply</string>
+    <string name="positive_integer_error">Enter a positive whole number within the supported integer range.</string>
+    <string name="period_setting_error">Period duration must be shorter than cycle length.</string>
+    <string name="luteal_setting_error">Luteal phase duration must be shorter than cycle length.</string>
 </resources>

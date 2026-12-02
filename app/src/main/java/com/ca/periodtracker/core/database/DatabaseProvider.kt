@@ -21,5 +21,8 @@ object DatabaseProvider {
         context,
         PeriodTrackerDatabase::class.java,
         name,
-    ).setDriver(BundledSQLiteDriver()).build()
+    ).setDriver(BundledSQLiteDriver())
+        .addMigrations(DatabaseMigrations.From1To2)
+        .addCallback(DatabaseMigrations.InitializeSettings)
+        .build()
 }
