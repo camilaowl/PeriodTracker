@@ -1,4 +1,4 @@
-package com.ca.periodtracker.ui.theme
+package com.ca.periodtracker.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 

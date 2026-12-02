@@ -1,3 +1,55 @@
 <resources>
     <string name="app_name">Period Tracker</string>
+    <string name="local_only_notice">Stored only on this device. Uninstalling or clearing app data permanently deletes your history.</string>
+    <string name="start_today">Start today</string>
+    <string name="add_period">Add period</string>
+    <string name="edit_period">Edit period</string>
+    <string name="finish_period">Finish period</string>
+    <string name="period_history">Period history</string>
+    <string name="history_empty">No periods recorded yet.</string>
+    <string name="start_date">Start date</string>
+    <string name="end_date">End date</string>
+    <string name="ongoing_period">Ongoing period</string>
+    <string name="not_set">Not set</string>
+    <string name="ends_on">Ended %1$s</string>
+    <plurals name="bleeding_duration">
+        <item quantity="one">%1$d bleeding day</item>
+        <item quantity="other">%1$d bleeding days</item>
+    </plurals>
+    <string name="date_range">%1$s – %2$s</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="choose_date">Choose date</string>
+    <string name="delete">Delete</string>
+    <string name="delete_period_title">Delete period?</string>
+    <string name="delete_period_message">This removes the entry permanently and recalculates your estimates.</string>
+    <string name="period_saved">Period saved</string>
+    <string name="period_deleted">Period deleted</string>
+    <string name="operation_failed">Could not save your changes. Your input is preserved. Please try again.</string>
+    <string name="load_failed">Could not load period history.</string>
+    <string name="retry">Retry</string>
+    <string name="start_future_error">Start date cannot be in the future.</string>
+    <string name="end_future_error">End date cannot be in the future.</string>
+    <string name="end_before_start_error">End date must be on or after the start date.</string>
+    <string name="overlap_error">These dates overlap a recorded period. Review the dates or edit the existing entry.</string>
+    <string name="existing_ongoing_error">Finish or edit the existing ongoing period before adding another.</string>
+    <string name="insight_average_cycle">Recent average cycle</string>
+    <plurals name="insight_average_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="insight_sample_count">
+        <item quantity="one">based on %1$d cycle interval</item>
+        <item quantity="other">based on %1$d cycle intervals</item>
+    </plurals>
+    <string name="insight_observed_range">Recent cycle range (days): %1$d–%2$d</string>
+    <string name="insight_estimated_next_period">Estimated next period start</string>
+    <string name="insight_estimated_ovulation">Estimated ovulation date</string>
+    <string name="insight_possible_fertile_window">Possible fertile window</string>
+    <string name="insight_no_periods">Record a period to begin your history. Estimates need at least two recorded period starts.</string>
+    <string name="insight_another_start_needed">Record another period start to calculate an average cycle and calendar estimates.</string>
+    <string name="insight_limited_history">These estimates are based on limited history: fewer than three cycle intervals.</string>
+    <string name="insight_variable_cycles">Your recent cycles vary by more than seven days. Calendar estimates are less reliable with variable cycles.</string>
+    <string name="insight_estimated_start_passed">The estimated period start has passed. Record your next period when it starts, or review your history.</string>
+    <string name="insight_safety_notice">Calendar estimates cannot confirm ovulation. Do not use these estimates for contraception or medical diagnosis.</string>
 </resources>
