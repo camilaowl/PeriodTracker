@@ -1,10 +1,6 @@
 package com.ca.di
 
-import androidx.datastore.core.DataMigration
-import androidx.datastore.preferences.core.Preferences
-import com.ca.periodtracker.core.database.UserSettingsDao
-import com.ca.periodtracker.core.database.entities.toDomain
-import com.ca.periodtracker.core.datastore.SettingsMigration
+import com.ca.periodtracker.core.domain.CurrentDateSource
 import com.ca.periodtracker.core.domain.PeriodRecordValidator
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.domain.repository.SettingsRepository

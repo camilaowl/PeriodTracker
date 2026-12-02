@@ -1,7 +1,7 @@
 package com.ca.periodtracker.core.domain
 
+import com.ca.domain.model.UserPreferencies
 import com.ca.periodtracker.core.model.PeriodRecord
-import com.ca.periodtracker.core.model.UserSettings
 import java.time.LocalDate
 import java.util.TimeZone
 import org.junit.Assert.*
@@ -29,24 +29,34 @@ class CycleCalculatorTest {
     }
 
     @Test fun `configured predictions start with one actual start and exact ovulation offset`() {
-        assertNull(calculator.predict(emptyList(), UserSettings(), january))
-        val predicted = calculator.predict(listOf(period()), UserSettings(), january)!!
+        assertNull(calculator.predict(emptyList(), UserPreferencies(), january))
+        val predicted = calculator.predict(listOf(period()), UserPreferencies(), january)!!
         assertEquals(DateRange(LocalDate.parse("2026-01-29"), LocalDate.parse("2026-02-02")), predicted.nextPeriod)
         assertEquals(LocalDate.parse("2026-01-14"), predicted.ovulationDate)
         assertEquals(DateRange(LocalDate.parse("2026-01-09"), LocalDate.parse("2026-01-15")), predicted.fertileWindow)
         assertEquals(28L, predicted.daysUntilNextPeriod)
-        val changed = calculator.predict(listOf(period()), UserSettings(4, 30, 12), january)!!
+        val changed = calculator.predict(listOf(period()), UserPreferencies(4, 30, 12), january)!!
         assertEquals(january.plusDays(30), changed.nextPeriod.start)
         assertEquals(january.plusDays(17), changed.ovulationDate)
     }
 
     @Test fun `short settings retain exact window and large integer settings do not wrap`() {
-        val short = calculator.predict(listOf(period()), UserSettings(1, 2, 1), january)!!
+        val short = calculator.predict(listOf(period()), UserPreferencies(1, 2, 1), january)!!
         assertEquals(january, short.ovulationDate)
         assertEquals(january.minusDays(5), short.fertileWindow.start)
-        val long = calculator.predict(listOf(period()), UserSettings(Int.MAX_VALUE - 1, Int.MAX_VALUE, 1), january)!!
+        val long = calculator.predict(listOf(period()), UserPreferencies(Int.MAX_VALUE - 1, Int.MAX_VALUE, 1), january)!!
         assertEquals(january.plusDays(Int.MAX_VALUE.toLong()), long.nextPeriod.start)
         assertEquals(long.nextPeriod.start.plusDays(Int.MAX_VALUE.toLong() - 2), long.nextPeriod.endInclusive)
+    }
+
+    @Test fun `predictions use the stored durations independently`() {
+        val settings = UserPreferencies(0, 0, 14)
+        val records = listOf(period())
+        val prediction = calculator.predict(records, settings, january)!!
+        assertEquals(DateRange(january, january.minusDays(1)), prediction.nextPeriod)
+        assertEquals(january.minusDays(15), prediction.ovulationDate)
+        assertEquals(0f, calculator.progress(emptyList(), settings, january))
+        assertEquals(1f, calculator.progress(records, settings, january))
     }
 
     @Test fun `statistics independently select six completed cycles and periods`() {
@@ -69,19 +79,19 @@ class CycleCalculatorTest {
     @Test fun `overdue predictions never reset or extrapolate records`() {
         val records = listOf(period())
         val today = LocalDate.parse("2026-02-01")
-        val prediction = calculator.predict(records, UserSettings(), today)!!
+        val prediction = calculator.predict(records, UserPreferencies(), today)!!
         assertEquals(-3L, prediction.daysUntilNextPeriod)
         assertTrue(prediction.isUncertain)
         assertEquals(32L, calculator.cycleDay(records, today))
-        assertEquals(1f, calculator.progress(records, UserSettings(), today))
+        assertEquals(1f, calculator.progress(records, UserPreferencies(), today))
         val later = calculator.dayInfo(records, prediction, LocalDate.parse("2026-03-01"), today)
         assertFalse(later.predictedPeriod)
         assertFalse(later.estimatedFertile)
-        assertEquals(0L, calculator.predict(records, UserSettings(), prediction.nextPeriod.start)!!.daysUntilNextPeriod)
+        assertEquals(0L, calculator.predict(records, UserPreferencies(), prediction.nextPeriod.start)!!.daysUntilNextPeriod)
     }
 
     @Test fun `actual and ongoing records take priority over all estimated states`() {
-        val shortSettings = UserSettings(1, 2, 1)
+        val shortSettings = UserPreferencies(1, 2, 1)
         val record = period(days = null)
         val prediction = calculator.predict(listOf(record), shortSettings, january.plusDays(1))
         val today = calculator.dayInfo(listOf(record), prediction, january, january.plusDays(1))
@@ -89,7 +99,7 @@ class CycleCalculatorTest {
         assertFalse(today.estimatedOvulation)
         assertFalse(today.estimatedFertile)
         assertNull(calculator.dayInfo(listOf(record), prediction, january.plusDays(2), january.plusDays(1)).actualPeriod)
-        val usual = calculator.predict(listOf(period()), UserSettings(), january)!!
+        val usual = calculator.predict(listOf(period()), UserPreferencies(), january)!!
         assertEquals(CycleStatus.EstimatedOvulation, calculator.dayInfo(listOf(period()), usual, usual.ovulationDate, january).status)
         assertEquals(CycleStatus.EstimatedFertileWindow, calculator.dayInfo(listOf(period()), usual, usual.fertileWindow.start, january).status)
         assertEquals(CycleStatus.OutsideEstimatedWindow, calculator.dayInfo(listOf(period()), usual, january.plusDays(20), january).status)
@@ -100,8 +110,8 @@ class CycleCalculatorTest {
         assertEquals(59L, calculator.statistics(listOf(period(), march)).averageCycleDays)
         val feb = period(LocalDate.parse("2026-02-01"))
         assertEquals(listOf(31L, 28L), calculator.statistics(listOf(period(), feb, march)).completedCycles.map { it.lengthDays })
-        assertNull(calculator.predict(emptyList(), UserSettings(), january))
-        assertEquals(LocalDate.parse("2027-01-12"), calculator.predict(listOf(period(LocalDate.parse("2026-12-15"))), UserSettings(), january)!!.nextPeriod.start)
+        assertNull(calculator.predict(emptyList(), UserPreferencies(), january))
+        assertEquals(LocalDate.parse("2027-01-12"), calculator.predict(listOf(period(LocalDate.parse("2026-12-15"))), UserPreferencies(), january)!!.nextPeriod.start)
         assertEquals(29L, calculator.statistics(listOf(period(LocalDate.parse("2028-02-01")), period(LocalDate.parse("2028-03-01")))).averageCycleDays)
         val originalZone = TimeZone.getDefault()
         try {

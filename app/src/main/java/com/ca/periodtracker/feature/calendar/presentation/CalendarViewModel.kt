@@ -9,7 +9,7 @@ import com.ca.periodtracker.core.model.PeriodRecord
 import com.ca.periodtracker.core.navigation.CalendarEditRequest
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
-import com.ca.periodtracker.feature.settings.domain.SettingsRepository
+import com.ca.domain.repository.SettingsRepository
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
@@ -40,7 +40,7 @@ class CalendarViewModel(
         job?.cancel()
         mutableState.update { it.copy(loading = true, loadFailed = false) }
         job = viewModelScope.launch {
-            combine(periods.observePeriods(), settings.observeSettings(), dateSource.today) { records, configuration, today ->
+            combine(periods.observePeriods(), settings.userPreferencies(), dateSource.today) { records, configuration, today ->
                 Triple(records, calculator.predict(records, configuration, today), today)
             }.catch { mutableState.update { it.copy(loading = false, loadFailed = true) } }
                 .collect { (records, prediction, today) ->

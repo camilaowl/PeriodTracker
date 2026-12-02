@@ -6,10 +6,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.annotation.PluralsRes
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.ca.periodtracker.R
@@ -25,9 +27,20 @@ fun formatDate(date: LocalDate): String = date.format(DateTimeFormatter.ofLocali
 fun countText(@PluralsRes resource: Int, count: Long): String = pluralStringResource(resource, count.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), count)
 
 @Composable
-fun ScreenColumn(title: String, horizontalPadding: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().testTag("screen_scroll").verticalScroll(rememberScrollState()).padding(horizontal = horizontalPadding, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge)
+fun ScreenColumn(
+    title: String,
+    horizontalPadding: Dp = 20.dp,
+    modifier: Modifier = Modifier,
+    titleStyle: TextStyle = MaterialTheme.typography.headlineLarge,
+    titleColor: Color = Color.Unspecified,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier.fillMaxSize().testTag("screen_scroll").verticalScroll(rememberScrollState())
+            .padding(horizontal = horizontalPadding, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(title, style = titleStyle, color = titleColor)
         content()
     }
 }

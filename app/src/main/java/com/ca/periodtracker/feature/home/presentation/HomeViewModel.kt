@@ -8,7 +8,7 @@ import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.PeriodRecord
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
-import com.ca.periodtracker.feature.settings.domain.SettingsRepository
+import com.ca.domain.repository.SettingsRepository
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -31,7 +31,7 @@ class HomeViewModel(
         job?.cancel()
         mutableState.update { it.copy(loading = true, loadFailed = false) }
         job = viewModelScope.launch {
-            combine(periods.observePeriods(), settings.observeSettings(), dateSource.today) { records, configuration, today ->
+            combine(periods.observePeriods(), settings.userPreferencies(), dateSource.today) { records, configuration, today ->
                 Triple(records, configuration, today)
             }.catch { mutableState.update { it.copy(loading = false, loadFailed = true) } }
                 .collect { (records, configuration, today) ->

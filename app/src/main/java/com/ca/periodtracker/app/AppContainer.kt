@@ -1,8 +1,8 @@
 package com.ca.periodtracker.app
 
-import com.ca.periodtracker.core.domain.CurrentDateSource
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
-import com.ca.periodtracker.feature.settings.domain.SettingsRepository
+import com.ca.domain.repository.SettingsRepository
+import com.ca.periodtracker.core.domain.CurrentDateSource
 import org.koin.core.Koin
 
 class AppContainer(private val koin: Koin) {

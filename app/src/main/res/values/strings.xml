@@ -118,6 +118,13 @@
     <string name="setting_period_duration">Menstrual period duration</string>
     <string name="setting_cycle_length">Menstrual cycle length</string>
     <string name="setting_luteal_phase">Luteal phase duration</string>
+    <string name="setting_period_duration_description">Number of period days</string>
+    <string name="setting_cycle_length_description">Number of days in a cycle</string>
+    <string name="setting_luteal_phase_description">Number of days from ovulation to the next period</string>
+    <string name="setting_decrease">Decrease %1$s</string>
+    <string name="setting_increase">Increase %1$s</string>
+    <string name="settings_load_failed">Could not load your settings.</string>
+    <string name="settings_save_failed">Could not save this setting. Try again.</string>
     <string name="days_label">Days</string>
     <string name="apply">Apply</string>
     <string name="positive_integer_error">Enter a positive whole number within the supported integer range.</string>

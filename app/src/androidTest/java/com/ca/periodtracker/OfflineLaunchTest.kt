@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Assume.assumeTrue
@@ -31,6 +32,12 @@ class OfflineLaunchTest {
         assumeTrue(Build.MODEL.startsWith("sdk_") || Build.FINGERPRINT.startsWith("generic"))
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.targetContext.deleteDatabase("period-tracker.db")
+        val settings = (instrumentation.targetContext.applicationContext as PeriodTrackerApplication).container.settingsRepository
+        runBlocking {
+            settings.updateCycleDuration(28)
+            settings.updateMenstruationDuration(5)
+            settings.updateLutealPhaseDuration(14)
+        }
         val originalAirplane = shell("settings get global airplane_mode_on").trim()
         val originalWifi = shell("settings get global wifi_on").trim()
         val originalData = shell("settings get global mobile_data").trim()
@@ -50,10 +57,11 @@ class OfflineLaunchTest {
                 compose.onNodeWithText("Confirm date").performScrollTo().performClick()
                 waitForAction("Period Started")
                 tab("Settings").performClick()
-                compose.onNodeWithText("Menstrual cycle length").performScrollTo().performClick()
-                compose.onNode(hasSetTextAction()).performTextReplacement("30")
-                compose.onNodeWithText("Apply").performClick()
-                compose.onNodeWithText("30 days").assertIsDisplayed()
+                waitForAction("28")
+                for (expected in 29..30) {
+                    compose.onNodeWithContentDescription("Increase Menstrual cycle length").performScrollTo().performClick()
+                    waitForAction(expected.toString())
+                }
                 tab("Calendar").performClick()
                 val earlier = today.minusDays(28)
                 var month = YearMonth.from(today)
@@ -97,12 +105,12 @@ class OfflineLaunchTest {
                 tab("Home").performClick()
                 compose.onNodeWithText("Record the start of your first period to begin. Your history stays on this device.").assertExists()
                 tab("Settings").performClick()
-                compose.onNodeWithText("30 days").assertIsDisplayed()
+                waitForAction("30")
             }
             ActivityScenario.launch(MainActivity::class.java).use {
                 waitForAction("Period Started")
                 tab("Settings").performClick()
-                compose.onNodeWithText("30 days").assertIsDisplayed()
+                waitForAction("30")
             }
         } finally {
             shell("cmd connectivity airplane-mode ${if (originalAirplane == "1") "enable" else "disable"}")

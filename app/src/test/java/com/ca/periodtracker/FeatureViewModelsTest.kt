@@ -1,6 +1,8 @@
 package com.ca.periodtracker
 
 import androidx.lifecycle.*
+import com.ca.domain.model.AppPreferencies
+import com.ca.domain.model.UserPreferencies
 import com.ca.periodtracker.app.AppNavigationViewModel
 import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.*
@@ -181,30 +183,45 @@ class FeatureViewModelsTest {
         assertNull(stats.state.value.statistics.currentPeriod)
     }
 
-    @Test fun `settings preserve invalid raw input and keep observed averages independent`() = runTest {
+    @Test fun `settings save duration values and keep observed averages independent`() = runTest {
         periods.records.value = listOf(record(1, "2026-10-01", "2026-10-05"), record(2, "2026-11-01", "2026-11-05"))
         val home = home(); val calendar = calendar(); val stats = stats()
-        val handle = SavedStateHandle()
-        val model = settings(handle)
-        for (invalid in listOf("", "0", "-1", "1.5", "2147483648", "14")) {
-            model.onEvent(SettingsEvent.Edit(SettingParameter.CycleLength))
-            model.onEvent(SettingsEvent.ChangeText(invalid)); model.onEvent(SettingsEvent.Apply)
-            assertNotNull(model.state.value.input!!.error)
-            assertEquals(invalid, model.state.value.input!!.text)
-            assertEquals(UserSettings(), model.state.value.settings)
-        }
-        assertEquals(model.state.value.input, settings(handle).state.value.input)
-        model.onEvent(SettingsEvent.ChangeText("30")); model.onEvent(SettingsEvent.Apply)
-        assertNull(model.state.value.input)
+        val model = settings()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect() }
+        runCurrent()
+        assertEquals(UserPreferencies(5, 28, 14), model.state.value.userPreferencies)
+        model.onEvent(SettingsEvent.UpdateCycleDuration(29))
+        model.onEvent(SettingsEvent.UpdateCycleDuration(30))
+        runCurrent()
+        assertEquals(30, model.state.value.userPreferencies.averageCycleDuration)
         assertEquals(LocalDate.parse("2026-12-01"), home.state.value.prediction!!.nextPeriod.start)
         assertEquals(home.state.value.prediction, calendar.state.value.prediction)
         assertEquals(31L, stats.state.value.statistics.averageCycleDays)
         assertEquals(5L, stats.state.value.statistics.averagePeriodDays)
         assertEquals(2, periods.records.value.size)
-        settings.failWrite = true
-        model.onEvent(SettingsEvent.Edit(SettingParameter.PeriodDuration)); model.onEvent(SettingsEvent.ChangeText("6")); model.onEvent(SettingsEvent.Apply)
-        assertEquals("6", model.state.value.input!!.text)
-        assertEquals(5, settings.values.value.periodDurationDays)
+        model.onEvent(SettingsEvent.UpdateMenstruationDuration(6))
+        model.onEvent(SettingsEvent.UpdateLutealPhaseDuration(13))
+        runCurrent()
+        assertEquals(UserPreferencies(6, 30, 13), settings.values.value)
+        assertEquals(settings.values.value, model.state.value.userPreferencies)
+    }
+
+    @Test fun `settings persist duration changes independently of each other`() = runTest {
+        settings.values.value = UserPreferencies(1, 15, 14)
+        val model = settings()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect() }
+        runCurrent()
+
+        val decreasePeriodTo = requireNotNull(model.state.value.periodDuration.decreaseTo)
+        val decreaseCycleTo = requireNotNull(model.state.value.cycleLength.decreaseTo)
+        val increaseLutealTo = requireNotNull(model.state.value.lutealPhase.increaseTo)
+        model.onEvent(SettingsEvent.UpdateMenstruationDuration(decreasePeriodTo))
+        model.onEvent(SettingsEvent.UpdateCycleDuration(decreaseCycleTo))
+        model.onEvent(SettingsEvent.UpdateLutealPhaseDuration(increaseLutealTo))
+        runCurrent()
+
+        assertEquals(UserPreferencies(0, 14, 15), settings.values.value)
+        assertEquals(settings.values.value, model.state.value.userPreferencies)
     }
 
     @Test fun `date refresh updates feature state without changing stored dates`() = runTest {
@@ -269,7 +286,7 @@ class FeatureViewModelsTest {
     private fun home(handle: SavedStateHandle = SavedStateHandle()) = own { HomeViewModel(periods, settings, dateSource, handle) }
     private fun calendar(handle: SavedStateHandle = SavedStateHandle()) = own { CalendarViewModel(periods, settings, dateSource, handle) }
     private fun stats() = own { StatsViewModel(periods, dateSource) }
-    private fun settings(handle: SavedStateHandle = SavedStateHandle()) = own { SettingsViewModel(settings, handle) }
+    private fun settings() = own { SettingsViewModel(settings) }
     private inline fun <reified T : ViewModel> own(crossinline factory: () -> T): T {
         val store = ViewModelStore().also(stores::add)
         val provider = object : ViewModelProvider.Factory {
@@ -304,15 +321,10 @@ private class FakePeriods(private val today: () -> LocalDate) : CalendarReposito
 }
 
 private class FakeSettings : SettingsRepository {
-    val values = MutableStateFlow(UserSettings())
-    var failWrite = false
-    override fun observeSettings() = values
-    override suspend fun getSettings() = values.value
-    override suspend fun update(parameter: SettingParameter, days: Int): UserSettings {
-        if (failWrite) throw IOException()
-        val next = values.value.withValue(parameter, days)
-        SettingsValidator.validate(next)?.let { throw InvalidSettingsException(it) }
-        values.value = next
-        return next
-    }
+    val values = MutableStateFlow(UserPreferencies(5, 28, 14))
+    override fun appPreferencies() = flowOf(AppPreferencies(darkTheme = false))
+    override fun userPreferencies() = values
+    override suspend fun updateMenstruationDuration(days: Int) = values.update { it.copy(averageMenstruationDuration = days) }
+    override suspend fun updateCycleDuration(days: Int) = values.update { it.copy(averageCycleDuration = days) }
+    override suspend fun updateLutealPhaseDuration(days: Int) = values.update { it.copy(averageLutealPhase = days) }
 }

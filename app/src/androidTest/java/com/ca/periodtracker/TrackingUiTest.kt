@@ -13,6 +13,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import com.ca.domain.model.AppPreferencies
+import com.ca.domain.model.UserPreferencies
 import com.ca.periodtracker.app.AppScaffold
 import com.ca.periodtracker.core.designsystem.components.formatDate
 import com.ca.periodtracker.core.designsystem.components.pickerDate
@@ -89,8 +91,9 @@ class TrackingUiTest {
         val calculator = CycleCalculator()
         for ((date, expected) in listOf("2026-01-02" to "Menstruation", "2026-01-10" to "Estimated fertile window", "2026-01-14" to "Estimated ovulation day", "2026-01-20" to "Outside the estimated fertile window", "2026-02-01" to "Outside the estimated fertile window")) {
             val day = LocalDate.parse(date)
-            val prediction = calculator.predict(records, UserSettings(), day)
-            compose.runOnIdle { data.value = HomeUiState(records, day, prediction, calculator.cycleDay(records, day), calculator.dayInfo(records, prediction, day, day).status, calculator.progress(records, UserSettings(), day), loading = false) }
+            val settings = UserPreferencies()
+            val prediction = calculator.predict(records, settings, day)
+            compose.runOnIdle { data.value = HomeUiState(records, day, prediction, calculator.cycleDay(records, day), calculator.dayInfo(records, prediction, day, day).status, calculator.progress(records, settings, day), loading = false) }
             compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
         }
         compose.onNodeWithText("3 days past the estimated date").performScrollTo().assertIsDisplayed()
@@ -114,7 +117,7 @@ class TrackingUiTest {
         val records = listOf(PeriodRecord(1, start, start.plusDays(4)))
         val day = LocalDate.parse("2026-01-14")
         val events = mutableListOf<CalendarEvent>()
-        val prediction = CycleCalculator().predict(records, UserSettings(), day)
+        val prediction = CycleCalculator().predict(records, UserPreferencies(), day)
         compose.setContent { PeriodTrackerTheme { CalendarContent(CalendarUiState(history = records, today = day, month = YearMonth.from(day), selectedDate = day, prediction = prediction, loading = false), events::add) } }
         compose.onNodeWithTag("day-2026-01-01").assertContentDescriptionContains("Recorded period", substring = true)
         compose.onNodeWithTag("day-2026-01-14").assertContentDescriptionContains("Estimated ovulation day", substring = true).assertIsSelected()
@@ -175,16 +178,39 @@ class TrackingUiTest {
         compose.onNodeWithText("Edit period").assertIsDisplayed()
     }
 
-    @Test fun settingsExposeExactlyThreeValuesAndShowNumericValidation() {
+    @Test fun settingsShowThreeIndependentSteppers() {
         val events = mutableListOf<SettingsEvent>()
-        val data = mutableStateOf(SettingsUiState(loading = false))
+        val data = mutableStateOf(SettingsUiState())
         compose.setContent { PeriodTrackerTheme { SettingsContent(data.value, events::add) } }
         for (name in listOf("Menstrual period duration", "Menstrual cycle length", "Luteal phase duration")) compose.onNodeWithText(name).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Menstrual cycle length").performClick()
-        compose.runOnIdle { assertEquals(SettingsEvent.Edit(SettingParameter.CycleLength), events.last()); data.value = data.value.copy(input = SettingInput(SettingParameter.CycleLength, "1.5", SettingsValidationError.PositiveWholeNumber)) }
-        compose.onNodeWithText("Enter a positive whole number within the supported integer range.").assertIsDisplayed()
-        compose.onNode(hasSetTextAction()).performTextReplacement("30")
-        compose.runOnIdle { assertEquals(SettingsEvent.ChangeText("30"), events.last()) }
+        compose.onNodeWithContentDescription("Increase Menstrual period duration").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Increase Menstrual cycle length").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Decrease Luteal phase duration").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    SettingsEvent.UpdateMenstruationDuration(6),
+                    SettingsEvent.UpdateCycleDuration(29),
+                    SettingsEvent.UpdateLutealPhaseDuration(13),
+                ),
+                events,
+            )
+            events.clear()
+            data.value = data.value.copy(userPreferencies = UserPreferencies(1, 15, 14))
+        }
+        compose.onNodeWithContentDescription("Decrease Menstrual period duration").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription("Decrease Menstrual cycle length").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription("Increase Luteal phase duration").performScrollTo().assertIsEnabled().performClick()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    SettingsEvent.UpdateMenstruationDuration(0),
+                    SettingsEvent.UpdateCycleDuration(14),
+                    SettingsEvent.UpdateLutealPhaseDuration(15),
+                ),
+                events,
+            )
+        }
     }
 
     @Test fun statisticsShowOnlyAvailableRecentChartSamplesAndNoMinMax() {
@@ -253,8 +279,9 @@ private class UiPeriods(initial: List<PeriodRecord>) : CalendarRepository {
     override suspend fun delete(id: Long) { records.value = records.value.filterNot { it.id == id } }
 }
 private class UiSettings : SettingsRepository {
-    private val values = MutableStateFlow(UserSettings())
-    override fun observeSettings() = values
-    override suspend fun getSettings() = values.value
-    override suspend fun update(parameter: SettingParameter, days: Int): UserSettings = values.value.withValue(parameter, days).also { values.value = it }
+    override fun appPreferencies() = flowOf(AppPreferencies(darkTheme = false))
+    override fun userPreferencies() = flowOf(UserPreferencies(5, 28, 14))
+    override suspend fun updateMenstruationDuration(days: Int) = error("Unexpected settings write")
+    override suspend fun updateCycleDuration(days: Int) = error("Unexpected settings write")
+    override suspend fun updateLutealPhaseDuration(days: Int) = error("Unexpected settings write")
 }

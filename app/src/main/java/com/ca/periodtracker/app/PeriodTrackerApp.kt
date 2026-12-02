@@ -30,7 +30,7 @@ import com.ca.periodtracker.core.navigation.*
 import com.ca.periodtracker.feature.home.presentation.*
 import com.ca.periodtracker.feature.calendar.presentation.*
 import com.ca.periodtracker.feature.stats.presentation.*
-import com.ca.periodtracker.feature.settings.presentation.*
+import com.ca.periodtracker.feature.settings.presentation.SettingsScreen
 import java.time.Duration
 import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
@@ -44,7 +44,6 @@ fun PeriodTrackerApp(container: AppContainer, onExit: () -> Unit) {
             initializer { HomeViewModel(container.calendarRepository, container.settingsRepository, container.dateSource, createSavedStateHandle()) }
             initializer { CalendarViewModel(container.calendarRepository, container.settingsRepository, container.dateSource, createSavedStateHandle()) }
             initializer { StatsViewModel(container.calendarRepository, container.dateSource) }
-            initializer { SettingsViewModel(container.settingsRepository, createSavedStateHandle()) }
         }
     }
     val navigator: AppNavigationViewModel = viewModel(factory = factory)
@@ -56,7 +55,7 @@ fun PeriodTrackerApp(container: AppContainer, onExit: () -> Unit) {
                     MainTab.Home -> HomeScreen(factory)
                     MainTab.Calendar -> CalendarScreen(factory)
                     MainTab.Stats -> StatsScreen(factory)
-                    MainTab.Settings -> SettingsScreen(factory)
+                    MainTab.Settings -> SettingsScreen()
                 }
             }
         }
