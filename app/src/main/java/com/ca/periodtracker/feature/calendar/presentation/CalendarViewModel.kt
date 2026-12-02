@@ -14,51 +14,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-data class PeriodEditorState(
-    val periodId: Long = 0,
-    val startDate: LocalDate,
-    val endDate: LocalDate? = null,
-    val error: PeriodValidationError? = null,
-)
-
-data class CalendarUiState(
-    val history: List<PeriodRecord> = emptyList(),
-    val today: LocalDate = LocalDate.now(),
-    val month: YearMonth = YearMonth.now(),
-    val selectedDate: LocalDate = LocalDate.now(),
-    val prediction: CyclePrediction? = null,
-    val detailsOpen: Boolean = false,
-    val editor: PeriodEditorState? = null,
-    val pickingStart: Boolean? = null,
-    val pickerDate: LocalDate? = null,
-    val pendingDelete: Long? = null,
-    val handledRequest: Long? = null,
-    val loading: Boolean = true,
-    val loadFailed: Boolean = false,
-    val saving: Boolean = false,
-    val notice: Int? = null,
-)
-
-sealed interface CalendarEvent {
-    data class ChangeMonth(val offset: Long) : CalendarEvent
-    data object Today : CalendarEvent
-    data class SelectDate(val date: LocalDate) : CalendarEvent
-    data object StartPeriod : CalendarEvent
-    data object EndPeriod : CalendarEvent
-    data class EditPeriod(val id: Long) : CalendarEvent
-    data class OpenRequestedPeriod(val request: CalendarEditRequest) : CalendarEvent
-    data class PickField(val start: Boolean) : CalendarEvent
-    data class SelectPickerDate(val date: LocalDate) : CalendarEvent
-    data object ConfirmPicker : CalendarEvent
-    data class SetOngoing(val ongoing: Boolean) : CalendarEvent
-    data object Save : CalendarEvent
-    data object Dismiss : CalendarEvent
-    data object RequestDelete : CalendarEvent
-    data object ConfirmDelete : CalendarEvent
-    data object CancelDelete : CalendarEvent
-    data object Retry : CalendarEvent
-}
-
 class CalendarViewModel(
     private val periods: PeriodRepository,
     private val settings: SettingsRepository,

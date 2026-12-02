@@ -8,18 +8,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-data class StatsUiState(
-    val statistics: CycleStatistics = CycleStatistics(),
-    val currentCycleDay: Long? = null,
-    val loading: Boolean = true,
-    val loadFailed: Boolean = false,
-)
-sealed interface StatsEvent {
-    data class OpenCycle(val periodId: Long) : StatsEvent
-    data object Retry : StatsEvent
-}
-sealed interface StatsEffect { data class OpenCalendar(val periodId: Long) : StatsEffect }
-
 class StatsViewModel(
     private val periods: PeriodRepository,
     private val dateSource: CurrentDateSource,

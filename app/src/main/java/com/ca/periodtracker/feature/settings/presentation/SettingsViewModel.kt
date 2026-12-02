@@ -6,24 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.SettingParameter
-import com.ca.periodtracker.core.model.UserSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-
-data class SettingInput(val parameter: SettingParameter, val text: String, val error: SettingsValidationError? = null)
-data class SettingsUiState(
-    val settings: UserSettings = UserSettings(), val input: SettingInput? = null,
-    val loading: Boolean = true, val loadFailed: Boolean = false, val saving: Boolean = false, val notice: Int? = null,
-)
-sealed interface SettingsEvent {
-    data class Edit(val parameter: SettingParameter) : SettingsEvent
-    data class ChangeText(val text: String) : SettingsEvent
-    data object Apply : SettingsEvent
-    data object Dismiss : SettingsEvent
-    data object Retry : SettingsEvent
-}
 
 class SettingsViewModel(private val repository: SettingsRepository, private val saved: SavedStateHandle) : ViewModel() {
     private val mutableState = MutableStateFlow(SettingsUiState(input = saved.get<String>("settings.parameter")?.let {

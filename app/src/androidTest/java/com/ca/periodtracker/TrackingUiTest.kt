@@ -41,17 +41,22 @@ class TrackingUiTest {
 
     @Test fun compositionLocalThemeAndNavigatorControlTheFourTabShell() {
         val navigation = FakeNavigator()
-        val custom = periodTrackerThemeTokens(false).let { it.copy(colors = it.colors.copy(primary = Color(0xFF0055AA))) }
+        val custom = LightColors.copy(primary = Color(0xFF0055AA))
         var observed = Color.Unspecified
         var material = Color.Unspecified
+        var overridden = Color.Unspecified
         var exits = 0
         lateinit var backDispatcher: OnBackPressedDispatcher
         compose.setContent {
-            PeriodTrackerTheme(custom) {
-                val providedColor = PeriodTrackerTheme.colors.primary
+            PeriodTrackerTheme(darkTheme = false) {
+                val providedColor = Theme.colors.primary
                 val materialColor = MaterialTheme.colorScheme.primary
                 val providedBackDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
                 SideEffect { observed = providedColor; material = materialColor; backDispatcher = providedBackDispatcher }
+                CompositionLocalProvider(LocalPeriodTrackerColors provides custom) {
+                    val overrideColor = Theme.colors.primary
+                    SideEffect { overridden = overrideColor }
+                }
                 CompositionLocalProvider(LocalNavigator provides navigation) { AppScaffold(onExit = { exits++ }) { Text("Body $it") } }
             }
         }
@@ -61,7 +66,7 @@ class TrackingUiTest {
             compose.onNodeWithText("Body $tab").assertIsDisplayed()
             compose.runOnIdle { assertEquals(tab, navigation.state.value.tab) }
         }
-        compose.runOnIdle { assertEquals(Color(0xFF0055AA), observed); assertEquals(observed, material) }
+        compose.runOnIdle { assertEquals(LightColors.primary, observed); assertEquals(observed, material); assertEquals(Color(0xFF0055AA), overridden) }
         compose.onNodeWithText("Calendar").performClick()
         compose.runOnIdle { backDispatcher.onBackPressed() }
         compose.onNodeWithText("Home").assertIsSelected()
@@ -214,7 +219,7 @@ class TrackingUiTest {
             }
         } finally { TimeZone.setDefault(original) }
         for (dark in listOf(false, true)) {
-            val palette = periodTrackerThemeTokens(dark).calendar
+            val palette = calendarColors(dark)
             fun contrast(a: Color, b: Color): Float = (maxOf(a.luminance(), b.luminance()) + .05f) / (minOf(a.luminance(), b.luminance()) + .05f)
             assertTrue(contrast(palette.onRecorded, palette.recorded) >= 4.5f)
             assertTrue(contrast(palette.onLight, palette.predicted) >= 4.5f)

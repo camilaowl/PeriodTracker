@@ -21,7 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.designsystem.components.*
-import com.ca.periodtracker.core.designsystem.theme.PeriodTrackerTheme
+import com.ca.periodtracker.core.designsystem.theme.Theme
 import com.ca.periodtracker.core.domain.CalendarDayInfo
 import com.ca.periodtracker.core.domain.CycleCalculator
 import com.ca.periodtracker.core.domain.CyclePrediction
@@ -84,7 +84,7 @@ fun CalendarContent(state: CalendarUiState, onEvent: (CalendarEvent) -> Unit) {
         Text(stringResource(R.string.calendar_legend), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("●" to R.string.recorded_period, "◐" to R.string.predicted_period, "~" to R.string.status_fertile, "○" to R.string.status_ovulation, "T" to R.string.today, "✓" to R.string.selected_date, "▾" to R.string.predicted_start).forEach { (symbol, label) ->
-                val palette = PeriodTrackerTheme.calendar
+                val palette = Theme.calendar
                 val color = when (label) { R.string.recorded_period -> palette.recorded; R.string.predicted_period, R.string.predicted_start -> palette.predicted; R.string.status_fertile -> palette.fertile; else -> MaterialTheme.colorScheme.surface }
                 val foreground = when (label) { R.string.recorded_period -> palette.onRecorded; R.string.predicted_period, R.string.predicted_start, R.string.status_fertile -> palette.onLight; else -> MaterialTheme.colorScheme.onSurface }
                 val outline = when (label) { R.string.status_ovulation, R.string.today -> palette.ovulation; else -> MaterialTheme.colorScheme.onSurface }
@@ -122,7 +122,7 @@ fun CalendarContent(state: CalendarUiState, onEvent: (CalendarEvent) -> Unit) {
 
 @Composable
 private fun CalendarCell(info: CalendarDayInfo, selected: Boolean, today: Boolean, modifier: Modifier, onSelect: () -> Unit) {
-    val palette = PeriodTrackerTheme.calendar
+    val palette = Theme.calendar
     val actual = info.actualPeriod != null
     val background = when { actual -> palette.recorded; info.predictedPeriod -> palette.predicted; info.estimatedFertile -> palette.fertile; else -> MaterialTheme.colorScheme.surface }
     val foreground = when { actual -> palette.onRecorded; info.predictedPeriod || info.estimatedFertile -> palette.onLight; else -> MaterialTheme.colorScheme.onSurface }
