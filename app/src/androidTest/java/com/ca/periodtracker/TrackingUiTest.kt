@@ -15,11 +15,10 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import com.ca.domain.model.AppPreferencies
 import com.ca.domain.model.UserPreferencies
-import com.ca.periodtracker.app.AppScaffold
-import com.ca.periodtracker.core.designsystem.components.formatDate
-import com.ca.periodtracker.core.designsystem.components.pickerDate
-import com.ca.periodtracker.core.designsystem.components.toPickerMillis
-import com.ca.periodtracker.core.designsystem.theme.*
+import com.ca.periodtracker.ui.main.AppScaffold
+import com.ca.periodtracker.ui.designsystem.components.formatDate
+import com.ca.periodtracker.ui.designsystem.components.pickerDate
+import com.ca.periodtracker.ui.designsystem.components.toPickerMillis
 import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.*
 import com.ca.periodtracker.core.navigation.*
@@ -29,6 +28,15 @@ import com.ca.periodtracker.feature.home.presentation.*
 import com.ca.periodtracker.feature.calendar.presentation.*
 import com.ca.periodtracker.feature.stats.presentation.*
 import com.ca.periodtracker.feature.settings.presentation.*
+import com.ca.periodtracker.ui.designsystem.theme.LightColors
+import com.ca.periodtracker.ui.designsystem.theme.LocalPeriodTrackerColors
+import com.ca.periodtracker.ui.designsystem.theme.PeriodTrackerTheme
+import com.ca.periodtracker.ui.designsystem.theme.Theme
+import com.ca.periodtracker.ui.designsystem.theme.calendarColors
+import com.ca.periodtracker.ui.home.HomeContent
+import com.ca.periodtracker.ui.home.HomeDateInput
+import com.ca.periodtracker.ui.home.HomeEvent
+import com.ca.periodtracker.ui.home.HomeUiState
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.TimeZone
@@ -55,13 +63,23 @@ class TrackingUiTest {
             PeriodTrackerTheme(darkTheme = false) {
                 val providedColor = Theme.colors.primary
                 val materialColor = MaterialTheme.colorScheme.primary
-                val providedBackDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
-                SideEffect { observed = providedColor; material = materialColor; backDispatcher = providedBackDispatcher }
+                val providedBackDispatcher =
+                    LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+                SideEffect {
+                    observed = providedColor; material = materialColor; backDispatcher =
+                    providedBackDispatcher
+                }
                 CompositionLocalProvider(LocalPeriodTrackerColors provides custom) {
                     val overrideColor = Theme.colors.primary
                     SideEffect { overridden = overrideColor }
                 }
-                CompositionLocalProvider(LocalNavigator provides navigation) { AppScaffold(onExit = { exits++ }) { Text("Body $it") } }
+                CompositionLocalProvider(LocalNavigator provides navigation) {
+                    AppScaffold(onExit = { exits++ }) {
+                        Text(
+                            "Body $it"
+                        )
+                    }
+                }
             }
         }
         compose.onNodeWithText("Home").assertIsSelected()
@@ -93,7 +111,16 @@ class TrackingUiTest {
             val day = LocalDate.parse(date)
             val settings = UserPreferencies()
             val prediction = calculator.predict(records, settings, day)
-            compose.runOnIdle { data.value = HomeUiState(records, day, prediction, calculator.cycleDay(records, day), calculator.dayInfo(records, prediction, day, day).status, calculator.progress(records, settings, day), loading = false) }
+            compose.runOnIdle { data.value = HomeUiState(
+                records,
+                day,
+                prediction,
+                calculator.cycleDay(records, day),
+                calculator.dayInfo(records, prediction, day, day).status,
+                calculator.progress(records, settings, day),
+                loading = false
+            )
+            }
             compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
         }
         compose.onNodeWithText("3 days past the estimated date").performScrollTo().assertIsDisplayed()
@@ -103,7 +130,17 @@ class TrackingUiTest {
 
     @Test fun homeDateSelectorDisablesFutureDatesAndEmitsConfirmedInput() {
         val events = mutableListOf<HomeEvent>()
-        compose.setContent { PeriodTrackerTheme { HomeContent(HomeUiState(today = today, loading = false, input = HomeDateInput(0, today)), events::add) } }
+        compose.setContent {
+            PeriodTrackerTheme {
+                HomeContent(
+                    HomeUiState(
+                        today = today,
+                        loading = false,
+                        input = HomeDateInput(0, today)
+                    ), events::add
+                )
+            }
+        }
         val future = hasText("December 3, 2026", substring = true)
         compose.onNode(future).assertIsNotEnabled()
         compose.onNode(hasText("December 1, 2026", substring = true)).performClick()
@@ -118,7 +155,20 @@ class TrackingUiTest {
         val day = LocalDate.parse("2026-01-14")
         val events = mutableListOf<CalendarEvent>()
         val prediction = CycleCalculator().predict(records, UserPreferencies(), day)
-        compose.setContent { PeriodTrackerTheme { CalendarContent(CalendarUiState(history = records, today = day, month = YearMonth.from(day), selectedDate = day, prediction = prediction, loading = false), events::add) } }
+        compose.setContent {
+            PeriodTrackerTheme {
+                CalendarContent(
+                    CalendarUiState(
+                        history = records,
+                        today = day,
+                        month = YearMonth.from(day),
+                        selectedDate = day,
+                        prediction = prediction,
+                        loading = false
+                    ), events::add
+                )
+            }
+        }
         compose.onNodeWithTag("day-2026-01-01").assertContentDescriptionContains("Recorded period", substring = true)
         compose.onNodeWithTag("day-2026-01-14").assertContentDescriptionContains("Estimated ovulation day", substring = true).assertIsSelected()
         compose.onNodeWithTag("day-2026-01-14").assertContentDescriptionContains("Today", substring = true)
@@ -160,7 +210,11 @@ class TrackingUiTest {
         compose.setContent {
             PeriodTrackerTheme {
                 CompositionLocalProvider(LocalNavigator provides navigation) {
-                    AppScaffold { tab -> if (tab == MainTab.Stats) StatsScreen(factory) else if (tab == MainTab.Calendar) CalendarScreen(factory) else Text("Other") }
+                    AppScaffold { tab ->
+                        if (tab == MainTab.Stats) StatsScreen(factory) else if (tab == MainTab.Calendar) CalendarScreen(
+                            factory
+                        ) else Text("Other")
+                    }
                 }
             }
         }

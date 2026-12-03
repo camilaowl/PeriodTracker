@@ -12,7 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PeriodTracker">
         <activity
-            android:name=".app.MainActivity"
+            android:name=".ui.main.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.PeriodTracker"
             android:windowSoftInputMode="adjustResize">

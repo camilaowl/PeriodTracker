@@ -14,6 +14,8 @@ import com.ca.periodtracker.feature.home.presentation.*
 import com.ca.periodtracker.feature.calendar.presentation.*
 import com.ca.periodtracker.feature.stats.presentation.*
 import com.ca.periodtracker.feature.settings.presentation.*
+import com.ca.periodtracker.ui.home.HomeEvent
+import com.ca.periodtracker.ui.home.HomeViewModel
 import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
@@ -283,7 +285,14 @@ class FeatureViewModelsTest {
         assertEquals(MainTab.Home, navigation.state.value.tab)
     }
 
-    private fun home(handle: SavedStateHandle = SavedStateHandle()) = own { HomeViewModel(periods, settings, dateSource, handle) }
+    private fun home(handle: SavedStateHandle = SavedStateHandle()) = own {
+        HomeViewModel(
+            periods,
+            settings,
+            dateSource,
+            handle
+        )
+    }
     private fun calendar(handle: SavedStateHandle = SavedStateHandle()) = own { CalendarViewModel(periods, settings, dateSource, handle) }
     private fun stats() = own { StatsViewModel(periods, dateSource) }
     private fun settings() = own { SettingsViewModel(settings) }

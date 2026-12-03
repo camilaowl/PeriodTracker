@@ -8,9 +8,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.ca.periodtracker.app.MainActivity
+import com.ca.periodtracker.ui.main.MainActivity
 import com.ca.periodtracker.app.PeriodTrackerApplication
-import com.ca.periodtracker.core.designsystem.components.formatDate
+import com.ca.periodtracker.ui.designsystem.components.formatDate
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
