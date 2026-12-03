@@ -14,24 +14,23 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.CycleStatistics
 import com.ca.periodtracker.core.model.PeriodRecord
-import com.ca.periodtracker.core.navigation.LocalNavigator
+import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
 import com.ca.periodtracker.ui.designsystem.components.countText
 import com.ca.periodtracker.ui.designsystem.components.formatDate
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun StatsScreen(factory: ViewModelProvider.Factory) {
-    val model: StatsViewModel = viewModel(factory = factory)
+fun StatsScreen(titleAction: (@Composable () -> Unit)? = null) {
+    val model: StatsViewModel = koinViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -40,13 +39,17 @@ fun StatsScreen(factory: ViewModelProvider.Factory) {
             model.effects.collect { effect -> when (effect) { is StatsEffect.OpenCalendar -> navigator.editPeriod(effect.periodId) } }
         }
     }
-    StatsContent(state, model::onEvent)
+    StatsContent(state, titleAction, model::onEvent)
 }
 
 @Composable
-fun StatsContent(state: StatsUiState, onEvent: (StatsEvent) -> Unit) {
+fun StatsContent(
+    state: StatsUiState,
+    titleAction: (@Composable () -> Unit)? = null,
+    onEvent: (StatsEvent) -> Unit,
+) {
     val statistics = state.statistics
-    ScreenColumn(stringResource(R.string.tab_statistics)) {
+    ScreenColumn(stringResource(R.string.tab_statistics), titleAction = titleAction) {
         LoadingOrError(state.loading, state.loadFailed) { onEvent(StatsEvent.Retry) }
         if (!state.loading && !state.loadFailed) {
             SummaryCard(

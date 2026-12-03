@@ -24,7 +24,6 @@ data class CalendarUiState(
     val pickingStart: Boolean? = null,
     val pickerDate: LocalDate? = null,
     val pendingDelete: Long? = null,
-    val handledRequest: Long? = null,
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
     val saving: Boolean = false,

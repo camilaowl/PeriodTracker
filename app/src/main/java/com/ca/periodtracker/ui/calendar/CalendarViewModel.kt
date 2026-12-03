@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.*
 import com.ca.periodtracker.core.model.PeriodRecord
-import com.ca.periodtracker.core.navigation.CalendarEditRequest
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
 import com.ca.domain.repository.SettingsRepository
@@ -51,7 +50,10 @@ class CalendarViewModel(
     }
 
     fun onEvent(event: CalendarEvent) {
-        if (event is CalendarEvent.OpenRequestedPeriod) { requestEdit(event.request); return }
+        if (event is CalendarEvent.OpenRequestedPeriod) {
+            requestEdit(event.periodId)
+            return
+        }
         if (state.value.saving) return
         when (event) {
             is CalendarEvent.ChangeMonth -> setMonth(state.value.month.plusMonths(event.offset))
@@ -96,25 +98,16 @@ class CalendarViewModel(
         }
     }
 
-    private fun requestEdit(request: CalendarEditRequest) {
-        if (saved.get<Long>("calendar.lastRequest") == request.token) {
-            mutableState.update { it.copy(handledRequest = request.token) }
-            return
-        }
-        saved["calendar.requestPeriod"] = request.periodId
-        saved["calendar.requestToken"] = request.token
-        if (!state.value.loading && !state.value.loadFailed && !state.value.saving) processPendingRequest()
+    private fun requestEdit(periodId: Long) {
+        saved["calendar.requestPeriod"] = periodId
+        processPendingRequest()
     }
 
     private fun processPendingRequest() {
-        if (state.value.saving) return
+        if (state.value.loading || state.value.loadFailed || state.value.saving) return
         val id = saved.get<Long>("calendar.requestPeriod") ?: return
-        val token = saved.get<Long>("calendar.requestToken") ?: return
         openExisting(id, focus = true)
-        saved["calendar.lastRequest"] = token
         saved["calendar.requestPeriod"] = null
-        saved["calendar.requestToken"] = null
-        mutableState.update { it.copy(handledRequest = token) }
     }
 
     private fun openExisting(id: Long, focus: Boolean = false) {

@@ -17,15 +17,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ca.periodtracker.R
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import com.ca.periodtracker.core.domain.CalendarDayInfo
 import com.ca.periodtracker.core.domain.CycleCalculator
 import com.ca.periodtracker.core.domain.CyclePrediction
-import com.ca.periodtracker.core.navigation.LocalNavigator
+import com.ca.periodtracker.navigation.CALENDAR_EDIT_PERIOD_ID
 import com.ca.periodtracker.feature.calendar.presentation.components.periodeditor.PeriodEditor
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
@@ -36,30 +35,45 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlinx.coroutines.flow.filterNotNull
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun CalendarScreen(factory: ViewModelProvider.Factory) {
-    val model: CalendarViewModel = viewModel(factory = factory)
+internal fun CalendarScreen(
+    navigationState: SavedStateHandle,
+    titleAction: (@Composable () -> Unit)? = null,
+) {
+    val model: CalendarViewModel = koinViewModel()
     val state by model.state.collectAsStateWithLifecycle()
-    val navigator = LocalNavigator.current
-    val navigation by navigator.state.collectAsStateWithLifecycle()
-    LaunchedEffect(navigation.editRequest) { navigation.editRequest?.let { model.onEvent(CalendarEvent.OpenRequestedPeriod(it)) } }
-    LaunchedEffect(state.handledRequest, navigation.editRequest) {
-        navigation.editRequest?.takeIf { it.token == state.handledRequest }?.let { navigator.consumeEditRequest(it.token) }
+    LaunchedEffect(model, navigationState) {
+        navigationState.getStateFlow<Long?>(CALENDAR_EDIT_PERIOD_ID, null)
+            .filterNotNull()
+            .collect { periodId ->
+                model.onEvent(CalendarEvent.OpenRequestedPeriod(periodId))
+                navigationState[CALENDAR_EDIT_PERIOD_ID] = null
+            }
     }
     BackHandler(state.editor != null || state.detailsOpen || state.pendingDelete != null) { model.onEvent(CalendarEvent.Dismiss) }
-    CalendarContent(state, model::onEvent)
+    CalendarContent(state, model::onEvent, titleAction)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun CalendarContent(state: CalendarUiState, onEvent: (CalendarEvent) -> Unit) {
+fun CalendarContent(
+    state: CalendarUiState,
+    onEvent: (CalendarEvent) -> Unit,
+    titleAction: (@Composable () -> Unit)? = null,
+) {
     val calculator = remember { CycleCalculator() }
     val selectedInfo = calculator.dayInfo(state.history, state.prediction, state.selectedDate, state.today)
     val previousMonth = stringResource(R.string.previous_month)
     val nextMonth = stringResource(R.string.next_month)
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
-    ScreenColumn(stringResource(R.string.tab_calendar), horizontalPadding = 12.dp) {
+    ScreenColumn(
+        stringResource(R.string.tab_calendar),
+        horizontalPadding = 12.dp,
+        titleAction = titleAction,
+    ) {
         LoadingOrError(state.loading, state.loadFailed) { onEvent(CalendarEvent.Retry) }
         state.notice?.let { Notice(stringResource(it)) }
         Row(

@@ -14,10 +14,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.ca.periodtracker.core.navigation.LocalNavigator
-import com.ca.periodtracker.navigation.MainRoute
-import com.ca.periodtracker.navigation.NavKey
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 
 @Composable
@@ -50,8 +52,8 @@ internal fun BottomBar(currentDestination: NavDestination?) {
 @Composable
 private fun RowScope.BottomBarItem(
     item: BottomBarRoute,
-    currentDestination: ?,
-    onClick: () -> Unit
+    currentDestination: NavDestination?,
+    onClick: () -> Unit,
 ) {
     NavigationBarItem(
         colors = NavigationBarItemDefaults.colors(
@@ -59,10 +61,10 @@ private fun RowScope.BottomBarItem(
             unselectedIconColor = Theme.colors.onSurfaceVariant,
             indicatorColor = Theme.colors.primaryContainer,
         ),
-        icon = { Icon(painterResource(item.icon), contentDescription = null) },
+        icon = { Icon(painterResource(item.icon), contentDescription = stringResource(item.label)) },
         selected = currentDestination?.hierarchy?.any { destination ->
             destination.hasRoute(item.route::class)
         } == true,
-        onClick = onClick
+        onClick = onClick,
     )
 }

@@ -1,97 +1,50 @@
 package com.ca.periodtracker.ui.main
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ca.periodtracker.R
-import com.ca.periodtracker.app.AppNavigationViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.ca.periodtracker.navigation.AppNavHost
+import com.ca.periodtracker.navigation.AppNavigator
+import com.ca.periodtracker.navigation.LocalNavigator
+import com.ca.periodtracker.navigation.MainRoute
+import com.ca.periodtracker.navigation.bottombar.BottomBar
 import com.ca.periodtracker.ui.designsystem.theme.PeriodTrackerTheme
-import com.ca.periodtracker.core.domain.CurrentDateSource
-import com.ca.periodtracker.core.navigation.*
-import com.ca.periodtracker.feature.home.presentation.*
-import com.ca.periodtracker.feature.calendar.presentation.*
-import com.ca.periodtracker.feature.stats.presentation.*
-import com.ca.periodtracker.feature.settings.presentation.SettingsScreen
-import com.ca.periodtracker.ui.home.HomeScreen
-import java.time.Duration
-import java.time.ZonedDateTime
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 
 @Composable
 fun PeriodTrackerApp(onExit: () -> Unit) {
+    val controller = rememberNavController()
+    val navigator = remember(controller) { AppNavigator(controller) }
+    val backStackEntry by controller.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
 
-    val navigator: AppNavigationViewModel = viewModel(factory = factory)
-    RefreshLocalDate(container.dateSource)
+    BackHandler(enabled = currentDestination?.hasRoute<MainRoute.Home>() == true, onBack = onExit)
+
     PeriodTrackerTheme {
         CompositionLocalProvider(LocalNavigator provides navigator) {
-            AppScaffold(onExit) { tab ->
-                when (tab) {
-                    MainTab.Home -> HomeScreen(factory)
-                    MainTab.Calendar -> CalendarScreen(factory)
-                    MainTab.Stats -> StatsScreen(factory)
-                    MainTab.Settings -> SettingsScreen()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AppScaffold(onExit: () -> Unit = {}, content: @Composable (MainTab) -> Unit) {
-    val navigator = LocalNavigator.current
-    val navigation by navigator.state.collectAsStateWithLifecycle()
-    val savedTabs = rememberSaveableStateHolder()
-    BackHandler { if (navigation.tab == MainTab.Home) onExit() else navigator.back() }
-    Scaffold(bottomBar = {
-        NavigationBar {
-            MainTab.entries.forEach { tab ->
-                val label = stringResource(when (tab) { MainTab.Home -> R.string.tab_home; MainTab.Calendar -> R.string.tab_calendar; MainTab.Stats -> R.string.tab_statistics; MainTab.Settings -> R.string.tab_settings })
-                val icon = when (tab) { MainTab.Home -> R.drawable.ic_home; MainTab.Calendar -> R.drawable.ic_calendar; MainTab.Stats -> R.drawable.ic_stats; MainTab.Settings -> R.drawable.ic_settings }
-                NavigationBarItem(selected = navigation.tab == tab, onClick = { navigator.navigate(tab) }, icon = { Icon(painterResource(icon), contentDescription = null) }, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) })
-            }
-        }
-    }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            savedTabs.SaveableStateProvider(navigation.tab.name) { content(navigation.tab) }
-        }
-    }
-}
-
-@Composable
-private fun RefreshLocalDate(source: CurrentDateSource) {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(context, source) {
-        val receiver = object : BroadcastReceiver() { override fun onReceive(context: Context?, intent: Intent?) { source.refresh() } }
-        val filter = IntentFilter().apply { addAction(Intent.ACTION_DATE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        onDispose { context.unregisterReceiver(receiver) }
-    }
-    LaunchedEffect(source, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (isActive) {
-                source.refresh()
-                val now = ZonedDateTime.now()
-                val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
-                delay(Duration.between(now, midnight).toMillis().coerceIn(1_000, 60_000))
+            Scaffold(
+                bottomBar = {
+                    if (currentDestination?.hasRoute<MainRoute>() == true) {
+                        BottomBar(currentDestination)
+                    }
+                },
+            ) { padding ->
+                AppNavHost(
+                    controller = controller,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .consumeWindowInsets(padding),
+                )
             }
         }
     }

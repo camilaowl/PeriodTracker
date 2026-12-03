@@ -11,8 +11,7 @@ import org.koin.dsl.module
 val appModule = module {
     single { CurrentDateSource() }
     viewModel { SettingsViewModel(get()) }
-    viewModel { HomeViewModel(get()) }
+    viewModel { HomeViewModel(get(), get(), get()) }
     viewModel { CalendarViewModel(get()) }
     viewModel { StatsViewModel(get()) }
-    viewModel { AppNavigationViewModel(get()) }
 }

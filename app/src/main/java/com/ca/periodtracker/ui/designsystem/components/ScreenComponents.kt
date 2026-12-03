@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -33,6 +34,7 @@ fun ScreenColumn(
     modifier: Modifier = Modifier,
     titleStyle: TextStyle = MaterialTheme.typography.headlineLarge,
     titleColor: Color = Color.Unspecified,
+    titleAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -40,7 +42,14 @@ fun ScreenColumn(
             .padding(horizontal = horizontalPadding, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(title, style = titleStyle, color = titleColor)
+        if (titleAction == null) {
+            Text(title, style = titleStyle, color = titleColor)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, modifier = Modifier.weight(1f), style = titleStyle, color = titleColor)
+                titleAction()
+            }
+        }
         content()
     }
 }
