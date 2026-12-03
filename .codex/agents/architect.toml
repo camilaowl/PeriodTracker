@@ -1,6 +1,6 @@
 name = "architect"
 description = "Senior software architect responsible for technical design and implementation planning."
-model = "gpt-6.2-astra"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 
 developer_instructions = """

@@ -41,7 +41,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun CalendarScreen(
     navigationState: SavedStateHandle,
-    titleAction: (@Composable () -> Unit)? = null,
 ) {
     val model: CalendarViewModel = koinViewModel()
     val state by model.state.collectAsStateWithLifecycle()
@@ -54,7 +53,7 @@ internal fun CalendarScreen(
             }
     }
     BackHandler(state.editor != null || state.detailsOpen || state.pendingDelete != null) { model.onEvent(CalendarEvent.Dismiss) }
-    CalendarContent(state, model::onEvent, titleAction)
+    CalendarContent(state, model::onEvent)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -62,7 +61,6 @@ internal fun CalendarScreen(
 fun CalendarContent(
     state: CalendarUiState,
     onEvent: (CalendarEvent) -> Unit,
-    titleAction: (@Composable () -> Unit)? = null,
 ) {
     val calculator = remember { CycleCalculator() }
     val selectedInfo = calculator.dayInfo(state.history, state.prediction, state.selectedDate, state.today)
@@ -70,9 +68,7 @@ fun CalendarContent(
     val nextMonth = stringResource(R.string.next_month)
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     ScreenColumn(
-        stringResource(R.string.tab_calendar),
         horizontalPadding = 12.dp,
-        titleAction = titleAction,
     ) {
         LoadingOrError(state.loading, state.loadFailed) { onEvent(CalendarEvent.Retry) }
         state.notice?.let { Notice(stringResource(it)) }

@@ -29,7 +29,7 @@ import com.ca.periodtracker.ui.designsystem.components.formatDate
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun StatsScreen(titleAction: (@Composable () -> Unit)? = null) {
+fun StatsScreen() {
     val model: StatsViewModel = koinViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
@@ -39,17 +39,16 @@ fun StatsScreen(titleAction: (@Composable () -> Unit)? = null) {
             model.effects.collect { effect -> when (effect) { is StatsEffect.OpenCalendar -> navigator.editPeriod(effect.periodId) } }
         }
     }
-    StatsContent(state, titleAction, model::onEvent)
+    StatsContent(state, model::onEvent)
 }
 
 @Composable
 fun StatsContent(
     state: StatsUiState,
-    titleAction: (@Composable () -> Unit)? = null,
     onEvent: (StatsEvent) -> Unit,
 ) {
     val statistics = state.statistics
-    ScreenColumn(stringResource(R.string.tab_statistics), titleAction = titleAction) {
+    ScreenColumn() {
         LoadingOrError(state.loading, state.loadFailed) { onEvent(StatsEvent.Retry) }
         if (!state.loading && !state.loadFailed) {
             SummaryCard(

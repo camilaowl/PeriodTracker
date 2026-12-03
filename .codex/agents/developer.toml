@@ -1,6 +1,6 @@
 name = "developer"
 description = "Senior software engineer implementing approved technical specifications."
-model = "gpt-6.2-sol"
+model = "gpt-6.1-terra"
 model_reasoning_effort = "high"
 
 developer_instructions = """
