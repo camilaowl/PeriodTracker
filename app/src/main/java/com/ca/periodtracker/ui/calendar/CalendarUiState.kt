@@ -1,8 +1,8 @@
-package com.ca.periodtracker.feature.calendar.presentation
+package com.ca.periodtracker.ui.calendar
 
 import com.ca.periodtracker.core.domain.CyclePrediction
 import com.ca.periodtracker.core.domain.PeriodValidationError
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -14,7 +14,7 @@ data class PeriodEditorState(
 )
 
 data class CalendarUiState(
-    val history: List<PeriodRecord> = emptyList(),
+    val history: List<Period> = emptyList(),
     val today: LocalDate = LocalDate.now(),
     val month: YearMonth = YearMonth.now(),
     val selectedDate: LocalDate = LocalDate.now(),

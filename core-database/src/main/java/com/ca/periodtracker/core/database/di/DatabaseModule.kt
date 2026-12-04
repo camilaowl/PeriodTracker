@@ -8,5 +8,4 @@ import org.koin.dsl.module
 val databaseModule = module {
     single { DatabaseProvider.build(androidContext()) }
     single { get<PeriodTrackerDatabase>().periodRecordDao() }
-    single { get<PeriodTrackerDatabase>().userSettingsDao() }
 }

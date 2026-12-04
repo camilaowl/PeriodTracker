@@ -1,12 +1,12 @@
 package com.ca.periodtracker.core.domain
 
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class PeriodRecordValidatorTest {
+class PeriodValidatorTest {
     private val today = LocalDate.of(2026, 12, 1)
     private val validator = PeriodRecordValidator { today }
 
@@ -175,7 +175,7 @@ class PeriodRecordValidatorTest {
         id: Long = 0,
         start: String,
         end: String? = null,
-    ) = PeriodRecord(
+    ) = Period(
         id = id,
         startDate = LocalDate.parse(start),
         endDate = end?.let(LocalDate::parse),

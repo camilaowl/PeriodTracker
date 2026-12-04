@@ -1,36 +1,36 @@
 package com.ca.repository
 
 import androidx.room3.withWriteTransaction
-import com.ca.periodtracker.core.database.PeriodRecordDao
+import com.ca.periodtracker.core.database.PeriodDao
 import com.ca.periodtracker.core.database.PeriodTrackerDatabase
-import com.ca.periodtracker.core.database.entities.toDomain
+import com.ca.periodtracker.core.database.entities.toModel
 import com.ca.periodtracker.core.database.entities.toEntity
 import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
 import com.ca.periodtracker.feature.calendar.domain.PeriodRecordNotFoundException
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.periodtracker.core.domain.PeriodRecordValidator
 import com.ca.periodtracker.core.domain.PeriodValidationResult
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class CalendarRepositoryImpl(
     private val database: PeriodTrackerDatabase,
-    private val dao: PeriodRecordDao,
+    private val dao: PeriodDao,
     private val validator: PeriodRecordValidator,
 ) : CalendarRepository {
-    override fun observePeriods(): Flow<List<PeriodRecord>> = dao.observeAll().map { entities ->
-        entities.map { it.toDomain() }
+    override fun observePeriods(): Flow<List<Period>> = dao.observeAll().map { entities ->
+        entities.map { it.toModel() }
     }
 
-    override suspend fun getPeriods(): List<PeriodRecord> = dao.getAll().map { it.toDomain() }
+    override suspend fun getPeriods(): List<Period> = dao.getAll().map { it.toModel() }
 
-    override suspend fun save(record: PeriodRecord): PeriodRecord = database.withWriteTransaction {
+    override suspend fun save(record: Period): Period = database.withWriteTransaction {
         if (record.id > 0 && dao.getById(record.id) == null) {
             throw PeriodRecordNotFoundException(record.id)
         }
 
-        when (val result = validator.validate(record, dao.getAll().map { it.toDomain() })) {
+        when (val result = validator.validate(record, dao.getAll().map { it.toModel() })) {
             is PeriodValidationResult.Invalid -> throw InvalidPeriodRecordException(result.error)
             PeriodValidationResult.Valid -> Unit
         }

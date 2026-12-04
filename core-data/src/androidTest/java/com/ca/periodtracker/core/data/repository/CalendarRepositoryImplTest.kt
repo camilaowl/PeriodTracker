@@ -6,7 +6,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.ca.periodtracker.core.database.DatabaseProvider
 import com.ca.periodtracker.core.database.PeriodTrackerDatabase
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
 import com.ca.periodtracker.core.domain.PeriodRecordValidator
 import java.time.LocalDate
@@ -112,7 +112,7 @@ class CalendarRepositoryImplTest {
     private fun record(
         start: String,
         end: String? = null,
-    ) = PeriodRecord(
+    ) = Period(
         startDate = LocalDate.parse(start),
         endDate = end?.let(LocalDate::parse),
     )

@@ -2,6 +2,9 @@ package com.ca.periodtracker.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.ScaffoldDefaults
+import com.ca.periodtracker.navigation.bottombar.bottomBarItems
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -32,8 +35,9 @@ fun PeriodTrackerApp(onExit: () -> Unit) {
     PeriodTrackerTheme {
         CompositionLocalProvider(LocalNavigator provides navigator) {
             Scaffold(
+                contentWindowInsets = if (currentDestination?.hasRoute<MainRoute.Home>() == true) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
                 bottomBar = {
-                    if (currentDestination?.hasRoute<MainRoute>() == true) {
+                    if (bottomBarItems.any { item -> currentDestination?.hasRoute(item.route::class) == true }) {
                         BottomBar(currentDestination)
                     }
                 },

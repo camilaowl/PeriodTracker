@@ -49,6 +49,8 @@ private val DateColor = Color(0xFFE8F2FB)
 private val RecordedColor = Color(0xFF087F80)
 private val PredictedColor = Color(0xFF63DAD8)
 
+fun twoWeekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
 /** Shows the week containing [weekOf], starting on Monday, followed by the next week. */
 @Composable
 fun TwoWeekCalendar(
@@ -56,7 +58,7 @@ fun TwoWeekCalendar(
     periodDays: Map<LocalDate, PeriodDayStyle>,
     modifier: Modifier = Modifier,
 ) {
-    val firstDate = weekOf.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val firstDate = twoWeekStart(weekOf)
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val accessibleDateFormat = remember(locale) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)

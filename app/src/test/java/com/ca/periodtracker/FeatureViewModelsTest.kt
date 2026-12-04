@@ -2,6 +2,7 @@ package com.ca.periodtracker
 
 import androidx.lifecycle.*
 import com.ca.domain.model.AppPreferencies
+import com.ca.domain.model.Period
 import com.ca.domain.model.UserPreferencies
 import com.ca.periodtracker.app.AppNavigationViewModel
 import com.ca.periodtracker.core.domain.*
@@ -14,6 +15,7 @@ import com.ca.periodtracker.feature.home.presentation.*
 import com.ca.periodtracker.feature.calendar.presentation.*
 import com.ca.periodtracker.feature.stats.presentation.*
 import com.ca.periodtracker.feature.settings.presentation.*
+import com.ca.periodtracker.ui.calendar.CalendarViewModel
 import com.ca.periodtracker.ui.home.HomeEvent
 import com.ca.periodtracker.ui.home.HomeViewModel
 import java.io.IOException
@@ -227,7 +229,7 @@ class FeatureViewModelsTest {
     }
 
     @Test fun `date refresh updates feature state without changing stored dates`() = runTest {
-        periods.records.value = listOf(PeriodRecord(1, today.minusDays(27)))
+        periods.records.value = listOf(Period(1, today.minusDays(27)))
         val home = home(); val calendar = calendar(); val stats = stats()
         val records = periods.records.value
         today = today.plusDays(2); dateSource.refresh()
@@ -293,7 +295,14 @@ class FeatureViewModelsTest {
             handle
         )
     }
-    private fun calendar(handle: SavedStateHandle = SavedStateHandle()) = own { CalendarViewModel(periods, settings, dateSource, handle) }
+    private fun calendar(handle: SavedStateHandle = SavedStateHandle()) = own {
+        CalendarViewModel(
+            periods,
+            settings,
+            dateSource,
+            handle
+        )
+    }
     private fun stats() = own { StatsViewModel(periods, dateSource) }
     private fun settings() = own { SettingsViewModel(settings) }
     private inline fun <reified T : ViewModel> own(crossinline factory: () -> T): T {
@@ -303,19 +312,20 @@ class FeatureViewModelsTest {
         }
         return ViewModelProvider(store, provider)[T::class.java]
     }
-    private fun record(id: Long, start: String, end: String? = null) = PeriodRecord(id, LocalDate.parse(start), end?.let(LocalDate::parse))
+    private fun record(id: Long, start: String, end: String? = null) =
+        Period(id, LocalDate.parse(start), end?.let(LocalDate::parse))
     private fun pick(model: CalendarViewModel, start: Boolean, date: LocalDate) {
         model.onEvent(CalendarEvent.PickField(start)); model.onEvent(CalendarEvent.SelectPickerDate(date)); model.onEvent(CalendarEvent.ConfirmPicker)
     }
 }
 
 private class FakePeriods(private val today: () -> LocalDate) : CalendarRepository {
-    val records = MutableStateFlow<List<PeriodRecord>>(emptyList())
+    val records = MutableStateFlow<List<Period>>(emptyList())
     var failWrite = false
     var failRead = false
-    override fun observePeriods(): Flow<List<PeriodRecord>> = if (failRead) flow { throw IOException() } else records
+    override fun observePeriods(): Flow<List<Period>> = if (failRead) flow { throw IOException() } else records
     override suspend fun getPeriods() = records.value
-    override suspend fun save(record: PeriodRecord): PeriodRecord {
+    override suspend fun save(record: Period): Period {
         if (failWrite) throw IOException()
         val validation = PeriodRecordValidator(today).validate(record, records.value)
         if (validation is PeriodValidationResult.Invalid) throw InvalidPeriodRecordException(validation.error)

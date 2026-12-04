@@ -19,7 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.CycleStatistics
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
@@ -150,7 +150,7 @@ private fun SummaryCard(title: String, days: Long?, samples: Int) {
 }
 
 @Composable
-private fun PeriodDetails(period: PeriodRecord) {
+private fun PeriodDetails(period: Period) {
     Text(stringResource(R.string.period_start_value, formatDate(period.startDate)))
     Text(period.endDate?.let { stringResource(R.string.period_end_value, formatDate(it)) } ?: stringResource(R.string.ongoing_period))
     period.bleedingDays?.let { Text(countText(R.plurals.period_duration_value, it.toLong())) }

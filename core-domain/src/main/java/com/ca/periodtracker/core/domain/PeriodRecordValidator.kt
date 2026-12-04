@@ -1,14 +1,14 @@
 package com.ca.periodtracker.core.domain
 
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import java.time.LocalDate
 
 class PeriodRecordValidator(
     private val currentDate: () -> LocalDate = LocalDate::now,
 ) {
     fun validate(
-        candidate: PeriodRecord,
-        existingRecords: List<PeriodRecord>,
+        candidate: Period,
+        existingRecords: List<Period>,
         editingRecordId: Long? = candidate.id.takeIf { it > 0 },
     ): PeriodValidationResult {
         val today = currentDate()
@@ -23,12 +23,12 @@ class PeriodRecordValidator(
             return PeriodValidationResult.Invalid(PeriodValidationError.EndBeforeStart)
         }
 
-        if (history.count(PeriodRecord::isOngoing) > 1) {
+        if (history.count(Period::isOngoing) > 1) {
             return PeriodValidationResult.Invalid(PeriodValidationError.OngoingPeriodAlreadyExists)
         }
-        val chronological = history.sortedBy(PeriodRecord::startDate)
-        if (history.map(PeriodRecord::startDate).distinct().size != history.size ||
-            chronological.dropLast(1).any(PeriodRecord::isOngoing) ||
+        val chronological = history.sortedBy(Period::startDate)
+        if (history.map(Period::startDate).distinct().size != history.size ||
+            chronological.dropLast(1).any(Period::isOngoing) ||
             chronological.zipWithNext().any { (previous, next) -> previous.overlaps(next) }) {
             return PeriodValidationResult.Invalid(PeriodValidationError.OverlapsExistingPeriod)
         }
@@ -36,7 +36,7 @@ class PeriodRecordValidator(
         return PeriodValidationResult.Valid
     }
 
-    private fun PeriodRecord.overlaps(other: PeriodRecord): Boolean {
+    private fun Period.overlaps(other: Period): Boolean {
         val thisEnds = endDate ?: LocalDate.MAX
         val otherEnds = other.endDate ?: LocalDate.MAX
         return !startDate.isAfter(otherEnds) && !other.startDate.isAfter(thisEnds)

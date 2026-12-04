@@ -1,7 +1,7 @@
 package com.ca.periodtracker.core.domain
 
 import com.ca.domain.model.UserPreferencies
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import java.time.LocalDate
 import java.util.TimeZone
 import org.junit.Assert.*
@@ -11,7 +11,7 @@ class CycleCalculatorTest {
     private val calculator = CycleCalculator()
     private val january = LocalDate.parse("2026-01-01")
     private fun period(start: LocalDate = january, days: Int? = 5) =
-        PeriodRecord(start.toEpochDay(), start, days?.let { start.plusDays(it.toLong() - 1) })
+        Period(start.toEpochDay(), start, days?.let { start.plusDays(it.toLong() - 1) })
 
     @Test fun `cycle boundaries and inclusive durations come only from actual dates`() {
         val first = period()

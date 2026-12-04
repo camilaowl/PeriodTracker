@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
@@ -31,8 +32,11 @@ class HomeViewModel(
 
     fun onEvent(event: HomeEvent) {
         when (event) {
-            is HomeEvent.PeriodEnds -> {}
-            is HomeEvent.PeriodStarts -> {}
+            is HomeEvent.PeriodStarts -> {
+
+            }
+            is HomeEvent.PeriodEnds -> {
+            }
         }
     }
 }

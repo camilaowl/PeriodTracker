@@ -1,4 +1,14 @@
 <resources>
+    <string name="cycle_day_label">cycle day</string>
+    <string name="relative_date">%1$s (%2$s)</string>
+    <string name="relative_today">today</string>
+    <plurals name="relative_future"><item quantity="one">in %1$d day</item><item quantity="other">in %1$d days</item></plurals>
+    <plurals name="relative_past"><item quantity="one">%1$d day ago</item><item quantity="other">%1$d days ago</item></plurals>
+    <string name="period_starts">Period Starts</string>
+    <string name="period_ends">Period Ends</string>
+    <string name="cycle_phase">Cycle phase</string>
+    <string name="expected_ovulation">Expected ovulation</string>
+    <string name="next_period">Next period</string>
     <string name="app_name">Period Tracker</string>
     <string name="local_only_notice">Stored only on this device. Uninstalling or clearing app data permanently deletes your history.</string>
     <string name="add_period">Add period</string>

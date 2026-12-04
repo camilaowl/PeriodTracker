@@ -1,10 +1,9 @@
-package com.ca.periodtracker.core.model
+package com.ca.domain.model
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** A period entry expressed only as local calendar dates. */
-data class PeriodRecord(
+data class Period(
     val id: Long = 0,
     val startDate: LocalDate,
     val endDate: LocalDate? = null,

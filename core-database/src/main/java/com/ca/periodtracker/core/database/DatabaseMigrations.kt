@@ -3,7 +3,7 @@ package com.ca.periodtracker.core.database
 import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import java.time.LocalDate
 
 object DatabaseMigrations {
@@ -20,7 +20,7 @@ object DatabaseMigrations {
         override suspend fun migrate(connection: SQLiteConnection) {
             val records = connection.prepare("SELECT id, start_epoch_day, end_epoch_day FROM period_records ORDER BY start_epoch_day").use { query ->
                 buildList {
-                    while (query.step()) add(PeriodRecord(
+                    while (query.step()) add(Period(
                         id = query.getLong(0),
                         startDate = LocalDate.ofEpochDay(query.getLong(1)),
                         endDate = if (query.isNull(2)) null else LocalDate.ofEpochDay(query.getLong(2)),

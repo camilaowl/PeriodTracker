@@ -1,14 +1,15 @@
-package com.ca.periodtracker.feature.calendar.presentation
+package com.ca.periodtracker.ui.calendar
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.*
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.domain.model.Period
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
 import com.ca.domain.repository.SettingsRepository
+import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
@@ -23,14 +24,21 @@ class CalendarViewModel(
     private val saved: SavedStateHandle,
     private val calculator: CycleCalculator = CycleCalculator(),
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(CalendarUiState(
-        today = dateSource.today.value,
-        month = saved.get<String>("calendar.month")?.let(YearMonth::parse) ?: YearMonth.from(dateSource.today.value),
-        selectedDate = saved.get<String>("calendar.selected")?.let(LocalDate::parse) ?: dateSource.today.value,
-        detailsOpen = saved["calendar.details"] ?: false,
-        editor = restoreEditor(), pendingDelete = saved["calendar.delete"],
-        pickingStart = saved["calendar.picking"], pickerDate = saved.get<String>("calendar.pickerDate")?.let(LocalDate::parse),
-    ))
+    private val mutableState = MutableStateFlow(
+        CalendarUiState(
+            today = dateSource.today.value,
+            month = saved.get<String>("calendar.month")?.let(YearMonth::parse) ?: YearMonth.from(
+                dateSource.today.value
+            ),
+            selectedDate = saved.get<String>("calendar.selected")?.let(LocalDate::parse)
+                ?: dateSource.today.value,
+            detailsOpen = saved["calendar.details"] ?: false,
+            editor = restoreEditor(),
+            pendingDelete = saved["calendar.delete"],
+            pickingStart = saved["calendar.picking"],
+            pickerDate = saved.get<String>("calendar.pickerDate")?.let(LocalDate::parse),
+        )
+    )
     val state = mutableState.asStateFlow()
     private var job: Job? = null
     init { observe() }
@@ -60,15 +68,21 @@ class CalendarViewModel(
             CalendarEvent.Today -> select(state.value.today, showDetails = false)
             is CalendarEvent.SelectDate -> select(event.date, showDetails = true)
             CalendarEvent.StartPeriod -> if (!state.value.selectedDate.isAfter(state.value.today)) {
-                val active = state.value.history.firstOrNull(PeriodRecord::isOngoing)
+                val active = state.value.history.firstOrNull(Period::isOngoing)
                 if (active != null) {
                     setEditor(PeriodEditorState(active.id, active.startDate, active.endDate))
                     mutableState.update { it.copy(notice = R.string.resolve_active_period) }
                 } else setEditor(PeriodEditorState(startDate = state.value.selectedDate))
             }
-            CalendarEvent.EndPeriod -> state.value.history.firstOrNull(PeriodRecord::isOngoing)?.let { active ->
+            CalendarEvent.EndPeriod -> state.value.history.firstOrNull(Period::isOngoing)?.let { active ->
                 if (!state.value.selectedDate.isBefore(active.startDate) && !state.value.selectedDate.isAfter(state.value.today)) {
-                    setEditor(PeriodEditorState(active.id, active.startDate, state.value.selectedDate))
+                    setEditor(
+                        PeriodEditorState(
+                            active.id,
+                            active.startDate,
+                            state.value.selectedDate
+                        )
+                    )
                 }
             }
             is CalendarEvent.EditPeriod -> openExisting(event.id)
@@ -123,7 +137,7 @@ class CalendarViewModel(
 
     private fun save() {
         val editor = state.value.editor ?: return
-        val candidate = PeriodRecord(editor.periodId, editor.startDate, editor.endDate)
+        val candidate = Period(editor.periodId, editor.startDate, editor.endDate)
         val validation = PeriodRecordValidator { dateSource.today.value }.validate(candidate, state.value.history)
         if (validation is PeriodValidationResult.Invalid) { setEditor(editor.copy(error = validation.error)); return }
         mutableState.update { it.copy(saving = true, notice = null) }
@@ -184,6 +198,11 @@ class CalendarViewModel(
         mutableState.update { it.copy(pendingDelete = id) }
     }
     private fun restoreEditor(): PeriodEditorState? = saved.get<String>("calendar.start")?.let { start ->
-        PeriodEditorState(saved["calendar.editorId"] ?: 0L, LocalDate.parse(start), saved.get<String>("calendar.end")?.let(LocalDate::parse), saved.get<String>("calendar.error")?.let(PeriodValidationError::valueOf))
+        PeriodEditorState(
+            saved["calendar.editorId"] ?: 0L,
+            LocalDate.parse(start),
+            saved.get<String>("calendar.end")?.let(LocalDate::parse),
+            saved.get<String>("calendar.error")?.let(PeriodValidationError::valueOf)
+        )
     }
 }

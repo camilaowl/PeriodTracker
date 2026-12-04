@@ -2,7 +2,7 @@ package com.ca.periodtracker.core.database
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.ca.periodtracker.app.PeriodTrackerApplication
+import com.ca.periodtracker.PeriodTrackerApplication
 import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
 import com.ca.domain.repository.SettingsRepository
 import org.junit.Assert.assertSame
@@ -17,8 +17,7 @@ class DatabaseModuleTest {
         val koin = GlobalContext.get()
 
         assertSame(koin.get<PeriodTrackerDatabase>(), koin.get<PeriodTrackerDatabase>())
-        assertSame(koin.get<PeriodRecordDao>(), koin.get<PeriodRecordDao>())
-        assertSame(koin.get<UserSettingsDao>(), koin.get<UserSettingsDao>())
+        assertSame(koin.get<PeriodDao>(), koin.get<PeriodDao>())
         assertSame(koin.get<CalendarRepository>(), app.container.calendarRepository)
         assertSame(koin.get<SettingsRepository>(), app.container.settingsRepository)
     }

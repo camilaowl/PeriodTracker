@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ca.periodtracker.R
 import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
-import com.ca.periodtracker.feature.calendar.presentation.CalendarUiState
+import com.ca.periodtracker.ui.calendar.CalendarUiState
 import com.ca.periodtracker.ui.designsystem.components.DateSelectionSheet
 import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.formatDate

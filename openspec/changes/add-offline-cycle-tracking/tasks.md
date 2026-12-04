@@ -5,7 +5,7 @@ Sections 1–5 preserve the 13 completed tasks for the original delivered dashbo
 ## 1. Domain and Local Data Foundation
 
 - [x] 1.1 Add Room, KSP, lifecycle ViewModel/Compose, coroutine-test, Room-test, and required AndroidX test dependencies without adding network-capable SDKs; verify `./gradlew :app:assembleDebug` resolves and compiles the dependency setup.
-- [x] 1.2 Add the date-only `PeriodRecord` domain model and centralized validator for ordering, future dates, overlaps, edits, and a single ongoing period; verify focused local unit tests cover every valid and invalid scenario in `period-history`.
+- [x] 1.2 Add the date-only `Period` domain model and centralized validator for ordering, future dates, overlaps, edits, and a single ongoing period; verify focused local unit tests cover every valid and invalid scenario in `period-history`.
 - [x] 1.3 Implement the Room entity, DAO, version-1 database, epoch-day mappers, repository contract, and transactional repository mutations; verify instrumented tests cover insert, observe-newest-first, update, delete, database reopen, and rejected invalid mutations.
 
 ## 2. Cycle Statistics and Estimates

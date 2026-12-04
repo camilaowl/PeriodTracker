@@ -4,9 +4,8 @@ import android.content.Context
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.ca.periodtracker.core.database.entities.UserSettingsEntity
-import com.ca.periodtracker.core.database.entities.toDomain
-import com.ca.periodtracker.core.model.PeriodRecord
+import com.ca.periodtracker.core.database.entities.toModel
+import com.ca.domain.model.Period
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
@@ -20,9 +19,9 @@ class DatabaseMigrationTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-${UUID.randomUUID()}.db"
         val records = listOf(
-            PeriodRecord(7, LocalDate.parse("2024-02-28"), LocalDate.parse("2024-03-02")),
-            PeriodRecord(19, LocalDate.parse("2025-12-30"), LocalDate.parse("2026-01-03")),
-            PeriodRecord(42, LocalDate.parse("2026-11-01")),
+            Period(7, LocalDate.parse("2024-02-28"), LocalDate.parse("2024-03-02")),
+            Period(19, LocalDate.parse("2025-12-30"), LocalDate.parse("2026-01-03")),
+            Period(42, LocalDate.parse("2026-11-01")),
         )
         try {
             context.getDatabasePath(name).parentFile!!.mkdirs()
@@ -40,7 +39,7 @@ class DatabaseMigrationTest {
             repeat(2) {
                 val database = DatabaseProvider.build(context, name)
                 try {
-                    assertEquals(records.reversed(), database.periodRecordDao().getAll().map { it.toDomain() })
+                    assertEquals(records.reversed(), database.periodRecordDao().getAll().map { it.toModel() })
                     assertEquals(UserSettingsEntity(), database.userSettingsDao().get())
                     val stored = database.periodRecordDao().getAll().last()
                     assertEquals("2024-02-28", stored.startDate)
