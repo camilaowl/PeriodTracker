@@ -1,4 +1,4 @@
-package com.ca.periodtracker.feature.calendar.presentation
+package com.ca.periodtracker.ui.calendar
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -19,15 +19,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ca.domain.model.CalendarDayInfo
 import com.ca.periodtracker.R
 import com.ca.periodtracker.ui.designsystem.theme.Theme
-import com.ca.periodtracker.core.domain.CalendarDayInfo
-import com.ca.periodtracker.core.domain.CycleCalculator
+import com.ca.periodtracker.core.domain.CycleCalculatorOld
 import com.ca.periodtracker.core.domain.CyclePrediction
+import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
 import com.ca.periodtracker.navigation.CALENDAR_EDIT_PERIOD_ID
 import com.ca.periodtracker.feature.calendar.presentation.components.periodeditor.PeriodEditor
-import com.ca.periodtracker.ui.calendar.CalendarUiState
-import com.ca.periodtracker.ui.calendar.CalendarViewModel
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
@@ -54,7 +53,8 @@ internal fun CalendarScreen(
                 navigationState[CALENDAR_EDIT_PERIOD_ID] = null
             }
     }
-    BackHandler(state.editor != null || state.detailsOpen || state.pendingDelete != null) { model.onEvent(CalendarEvent.Dismiss) }
+    BackHandler(state.editor != null || state.detailsOpen || state.pendingDelete != null) { model.onEvent(
+        CalendarEvent.Dismiss) }
     CalendarContent(state, model::onEvent)
 }
 
@@ -64,7 +64,7 @@ fun CalendarContent(
     state: CalendarUiState,
     onEvent: (CalendarEvent) -> Unit,
 ) {
-    val calculator = remember { CycleCalculator() }
+    val calculator = remember { CycleCalculatorOld() }
     val selectedInfo = calculator.dayInfo(state.history, state.prediction, state.selectedDate, state.today)
     val previousMonth = stringResource(R.string.previous_month)
     val nextMonth = stringResource(R.string.next_month)

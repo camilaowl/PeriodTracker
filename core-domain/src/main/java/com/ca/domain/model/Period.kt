@@ -11,6 +11,6 @@ data class Period(
     val isOngoing: Boolean
         get() = endDate == null
 
-    val bleedingDays: Int?
+    val durationDays: Int?
         get() = endDate?.let { ChronoUnit.DAYS.between(startDate, it).toInt() + 1 }
 }

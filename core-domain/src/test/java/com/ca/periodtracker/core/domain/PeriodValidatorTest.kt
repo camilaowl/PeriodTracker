@@ -132,8 +132,8 @@ class PeriodValidatorTest {
 
     @Test
     fun `bleeding duration is inclusive and unavailable for ongoing periods`() {
-        assertEquals(5, record(start = "2026-11-20", end = "2026-11-24").bleedingDays)
-        assertNull(record(start = "2026-11-20").bleedingDays)
+        assertEquals(5, record(start = "2026-11-20", end = "2026-11-24").durationDays)
+        assertNull(record(start = "2026-11-20").durationDays)
     }
 
     @Test fun `duplicate starts reject but unchanged self edit remains valid`() {

@@ -4,12 +4,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ca.domain.repository.SettingsRepository
-import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
+import com.ca.domain.repository.CalendarRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
@@ -24,8 +23,11 @@ class HomeViewModel(
 
     private fun loadData() {
         viewModelScope.launch {
-            calendarRepository.observePeriods().collect {
-
+            calendarRepository.currentCycle().collect {
+                mutableState.value = mutableState.value.copy(currentCycle = it)
+            }
+            calendarRepository.prediction().collect {
+                mutableState.value = mutableState.value.copy(prediction = it)
             }
         }
     }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "6b5cae9d3dea5769addb59456001ed6d",
+    "identityHash": "784709398515f5b14bb5bde1ab923846",
     "entities": [
       {
         "tableName": "period_records",
@@ -43,47 +43,11 @@
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_period_records_start_date` ON `${TABLE_NAME}` (`start_date`)"
           }
         ]
-      },
-      {
-        "tableName": "user_settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `periodDurationDays` INTEGER NOT NULL, `cycleLengthDays` INTEGER NOT NULL, `lutealPhaseDurationDays` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "periodDurationDays",
-            "columnName": "periodDurationDays",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "cycleLengthDays",
-            "columnName": "cycleLengthDays",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lutealPhaseDurationDays",
-            "columnName": "lutealPhaseDurationDays",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6b5cae9d3dea5769addb59456001ed6d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '784709398515f5b14bb5bde1ab923846')"
     ]
   }
 }

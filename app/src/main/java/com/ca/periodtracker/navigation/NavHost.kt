@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.ca.periodtracker.feature.calendar.presentation.CalendarScreen
+import com.ca.periodtracker.ui.calendar.CalendarScreen
 import com.ca.periodtracker.feature.settings.presentation.SettingsScreen
 import com.ca.periodtracker.feature.stats.presentation.StatsScreen
 import com.ca.periodtracker.ui.home.HomeScreen

@@ -6,8 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.*
 import com.ca.domain.model.Period
-import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
-import com.ca.periodtracker.feature.calendar.domain.InvalidPeriodRecordException
+import com.ca.domain.repository.CalendarRepository
+import com.ca.domain.repository.InvalidPeriodRecordException
 import com.ca.domain.repository.SettingsRepository
 import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
 import java.time.LocalDate
@@ -22,7 +22,7 @@ class CalendarViewModel(
     private val settings: SettingsRepository,
     private val dateSource: CurrentDateSource,
     private val saved: SavedStateHandle,
-    private val calculator: CycleCalculator = CycleCalculator(),
+    private val calculator: CycleCalculatorOld = CycleCalculatorOld(),
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(
         CalendarUiState(

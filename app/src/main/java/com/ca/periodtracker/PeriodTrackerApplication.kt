@@ -2,7 +2,7 @@ package com.ca.periodtracker
 
 import android.app.Application
 import com.ca.di.dataModule
-import com.ca.periodtracker.app.appModule
+import com.ca.periodtracker.di.appModule
 import com.ca.periodtracker.core.database.di.databaseModule
 import com.ca.periodtracker.core.datastore.di.dataStoreModule
 import org.koin.android.ext.koin.androidContext

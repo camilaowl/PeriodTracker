@@ -26,6 +26,7 @@ import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
 import com.ca.periodtracker.ui.designsystem.components.countText
 import com.ca.periodtracker.ui.designsystem.components.formatDate
+import com.ca.periodtracker.ui.statistics.StatsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -153,7 +154,7 @@ private fun SummaryCard(title: String, days: Long?, samples: Int) {
 private fun PeriodDetails(period: Period) {
     Text(stringResource(R.string.period_start_value, formatDate(period.startDate)))
     Text(period.endDate?.let { stringResource(R.string.period_end_value, formatDate(it)) } ?: stringResource(R.string.ongoing_period))
-    period.bleedingDays?.let { Text(countText(R.plurals.period_duration_value, it.toLong())) }
+    period.durationDays?.let { Text(countText(R.plurals.period_duration_value, it.toLong())) }
 }
 
 @Composable

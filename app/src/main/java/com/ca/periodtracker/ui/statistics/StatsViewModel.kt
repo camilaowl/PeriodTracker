@@ -1,9 +1,12 @@
-package com.ca.periodtracker.feature.stats.presentation
+package com.ca.periodtracker.ui.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.core.domain.*
-import com.ca.periodtracker.feature.calendar.domain.CalendarRepository
+import com.ca.domain.repository.CalendarRepository
+import com.ca.periodtracker.feature.stats.presentation.StatsEffect
+import com.ca.periodtracker.feature.stats.presentation.StatsEvent
+import com.ca.periodtracker.feature.stats.presentation.StatsUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -12,7 +15,7 @@ import kotlinx.coroutines.launch
 class StatsViewModel(
     private val periods: CalendarRepository,
     private val dateSource: CurrentDateSource,
-    private val calculator: CycleCalculator = CycleCalculator(),
+    private val calculator: CycleCalculatorOld = CycleCalculatorOld(),
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(StatsUiState())
     val state = mutableState.asStateFlow()
@@ -31,7 +34,11 @@ class StatsViewModel(
         mutableState.update { it.copy(loading = true, loadFailed = false) }
         job = viewModelScope.launch {
             combine(periods.observePeriods(), dateSource.today) { records, today ->
-                StatsUiState(calculator.statistics(records), calculator.cycleDay(records, today), loading = false)
+                StatsUiState(
+                    calculator.statistics(records),
+                    calculator.cycleDay(records, today),
+                    loading = false
+                )
             }.catch { mutableState.update { it.copy(loading = false, loadFailed = true) } }
                 .collect { mutableState.value = it }
         }
