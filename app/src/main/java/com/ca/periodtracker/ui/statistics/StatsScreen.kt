@@ -2,12 +2,16 @@ package com.ca.periodtracker.feature.stats.presentation
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -23,7 +27,8 @@ import com.ca.domain.model.Period
 import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
-import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
+import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
+import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBarContainerColor
 import com.ca.periodtracker.ui.designsystem.utils.countText
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.statistics.StatsViewModel
@@ -40,7 +45,20 @@ fun StatsScreen() {
             model.effects.collect { effect -> when (effect) { is StatsEffect.OpenCalendar -> navigator.editPeriod(effect.periodId) } }
         }
     }
-    StatsContent(state, model::onEvent)
+    Scaffold(
+        topBar = {
+            AppTopBar(
+                title = stringResource(R.string.tab_statistics),
+                onSettingsClick = navigator::openSettings,
+                containerColor = AppTopBarContainerColor,
+                contentColor = Color.White,
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            StatsContent(state, model::onEvent)
+        }
+    }
 }
 
 @Composable
@@ -49,7 +67,14 @@ fun StatsContent(
     onEvent: (StatsEvent) -> Unit,
 ) {
     val statistics = state.statistics
-    ScreenColumn() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("screen_scroll")
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         LoadingOrError(state.loading, state.loadFailed) { onEvent(StatsEvent.Retry) }
         if (!state.loading && !state.loadFailed) {
             SummaryCard(

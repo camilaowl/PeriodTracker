@@ -4,10 +4,19 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -17,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ca.periodtracker.R
 import com.ca.periodtracker.ui.designsystem.components.ControlCard
 import com.ca.periodtracker.ui.designsystem.components.NumberStepper
-import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
 import com.ca.periodtracker.ui.designsystem.theme.PeriodTrackerTheme
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import org.koin.compose.viewmodel.koinViewModel
@@ -26,18 +34,29 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen() {
     val viewModel: SettingsViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(state, viewModel::onEvent)
+    Scaffold(containerColor = Theme.colors.surface) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            SettingsContent(state, viewModel::onEvent)
+        }
+    }
 }
 
 @Composable
 fun SettingsContent(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
-    ScreenColumn(
-        title = stringResource(R.string.tab_settings),
-        horizontalPadding = Theme.spacing.medium,
-        modifier = Modifier.background(Theme.colors.surface),
-        titleStyle = Theme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-        titleColor = Theme.colors.onSurface,
+    Column(
+        modifier = Modifier
+            .background(Theme.colors.surface)
+            .fillMaxSize()
+            .testTag("screen_scroll")
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Theme.spacing.medium, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Text(
+            text = stringResource(R.string.tab_settings),
+            style = Theme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = Theme.colors.onSurface,
+        )
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             DurationCard(
                 title = R.string.setting_period_duration,

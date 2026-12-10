@@ -1,6 +1,5 @@
 package com.ca.periodtracker.ui.home
 
-import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,13 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ca.domain.model.CyclePhase
 import com.ca.periodtracker.R
@@ -32,6 +28,7 @@ import com.ca.periodtracker.ui.designsystem.components.InfoCard
 import com.ca.periodtracker.ui.designsystem.components.TwoWeekCalendar
 import com.ca.periodtracker.ui.designsystem.components.buttons.PeriodStartsEndButton
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
+import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBarContainerColor
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -41,22 +38,13 @@ fun HomeScreen() {
     val viewModel: HomeViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
-    val view = LocalView.current
-
-    DisposableEffect(view) {
-        val window = (view.context as? Activity)?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        val previous = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false
-        onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
-    }
 
     Scaffold(
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.today),
                 onSettingsClick = navigator::openSettings,
-                containerColor = Color(0xFF163454),
+                containerColor = AppTopBarContainerColor,
                 contentColor = Color.White
             )
         }

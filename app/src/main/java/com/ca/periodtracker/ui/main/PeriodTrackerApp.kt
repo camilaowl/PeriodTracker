@@ -1,5 +1,6 @@
 package com.ca.periodtracker.ui.main
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,9 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -29,15 +33,33 @@ fun PeriodTrackerApp(onExit: () -> Unit) {
     val navigator = remember(controller) { AppNavigator(controller) }
     val backStackEntry by controller.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val isMainDestination = bottomBarItems.any { item ->
+        currentDestination?.hasRoute(item.route::class) == true
+    }
 
     BackHandler(enabled = currentDestination?.hasRoute<MainRoute.Home>() == true, onBack = onExit)
+
+    if (isMainDestination) {
+        val view = LocalView.current
+        DisposableEffect(view) {
+            val window = (view.context as? Activity)?.window
+            val insetsController = window?.let { WindowCompat.getInsetsController(it, view) }
+            val previous = insetsController?.isAppearanceLightStatusBars
+            insetsController?.isAppearanceLightStatusBars = false
+            onDispose { if (previous != null) insetsController.isAppearanceLightStatusBars = previous }
+        }
+    }
 
     PeriodTrackerTheme {
         CompositionLocalProvider(LocalNavigator provides navigator) {
             Scaffold(
-                contentWindowInsets = if (currentDestination?.hasRoute<MainRoute.Home>() == true) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+                contentWindowInsets = if (isMainDestination) {
+                    WindowInsets(0, 0, 0, 0)
+                } else {
+                    ScaffoldDefaults.contentWindowInsets
+                },
                 bottomBar = {
-                    if (bottomBarItems.any { item -> currentDestination?.hasRoute(item.route::class) == true }) {
+                    if (isMainDestination) {
                         BottomBar(currentDestination)
                     }
                 },

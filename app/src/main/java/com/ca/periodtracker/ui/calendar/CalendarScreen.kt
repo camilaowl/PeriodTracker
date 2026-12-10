@@ -4,13 +4,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
@@ -26,10 +29,12 @@ import com.ca.domain.utils.CycleCalculator
 import com.ca.domain.model.CyclePrediction
 import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
 import com.ca.periodtracker.navigation.CALENDAR_EDIT_PERIOD_ID
+import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.feature.calendar.presentation.components.periodeditor.PeriodEditor
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
-import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
+import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
+import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBarContainerColor
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.designsystem.utils.resourceId
 import java.time.format.DateTimeFormatter
@@ -45,6 +50,7 @@ internal fun CalendarScreen(
 ) {
     val model: CalendarViewModel = koinViewModel()
     val state by model.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
     LaunchedEffect(model, navigationState) {
         navigationState.getStateFlow<Long?>(CALENDAR_EDIT_PERIOD_ID, null)
             .filterNotNull()
@@ -55,7 +61,20 @@ internal fun CalendarScreen(
     }
     BackHandler(state.editor != null || state.detailsOpen || state.pendingDelete != null) { model.onEvent(
         CalendarEvent.Dismiss) }
-    CalendarContent(state, model::onEvent)
+    Scaffold(
+        topBar = {
+            AppTopBar(
+                title = stringResource(R.string.tab_calendar),
+                onSettingsClick = navigator::openSettings,
+                containerColor = AppTopBarContainerColor,
+                contentColor = Color.White,
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            CalendarContent(state, model::onEvent)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -69,8 +88,13 @@ fun CalendarContent(
     val previousMonth = stringResource(R.string.previous_month)
     val nextMonth = stringResource(R.string.next_month)
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
-    ScreenColumn(
-        horizontalPadding = 12.dp,
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("screen_scroll")
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LoadingOrError(state.loading, state.loadFailed) { onEvent(CalendarEvent.Retry) }
         state.notice?.let { Notice(stringResource(it)) }
