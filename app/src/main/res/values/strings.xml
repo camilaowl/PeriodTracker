@@ -54,6 +54,7 @@
     <string name="status_fertile">Estimated fertile window</string>
     <string name="status_outside">Outside the estimated fertile window</string>
     <string name="recorded_period">Recorded period</string>
+    <string name="estimated_period">Estimated period</string>
     <string name="recorded_menstruation">Menstruation · recorded</string>
     <string name="predicted_period">Predicted period</string>
     <string name="predicted_start">Predicted next period start</string>
