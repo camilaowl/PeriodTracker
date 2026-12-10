@@ -12,8 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.ca.periodtracker.R
-
-internal val AppTopBarContainerColor = Color(0xFF163454)
+import com.ca.periodtracker.ui.designsystem.theme.Theme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -21,8 +20,8 @@ fun AppTopBar(
     title: String,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = Color.Unspecified,
-    contentColor: Color = Color.Unspecified
+    containerColor: Color = Theme.colors.surfaceVariant,
+    contentColor: Color = Theme.colors.onSurfaceVariant
 ) {
     TopAppBar(
         title = { Text(title) },

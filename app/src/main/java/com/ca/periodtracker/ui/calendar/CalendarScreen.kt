@@ -57,7 +57,6 @@ import com.ca.periodtracker.feature.calendar.presentation.components.periodedito
 import com.ca.periodtracker.navigation.CALENDAR_EDIT_PERIOD_ID
 import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
-import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBarContainerColor
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.designsystem.utils.resourceId
@@ -94,9 +93,7 @@ internal fun CalendarScreen(
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.tab_calendar),
-                onSettingsClick = navigator::openSettings,
-                containerColor = AppTopBarContainerColor,
-                contentColor = Color.White,
+                onSettingsClick = navigator::openSettings
             )
         },
     ) { padding ->
@@ -249,7 +246,6 @@ private fun CalendarMonthGrid(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CalendarLegend() {
-    val palette = Theme.calendar
 
     Text(stringResource(R.string.calendar_legend), style = MaterialTheme.typography.titleSmall)
     FlowRow(
@@ -266,18 +262,18 @@ private fun CalendarLegend() {
             "▾" to R.string.predicted_start,
         ).forEach { (symbol, label) ->
             val color = when (label) {
-                R.string.recorded_period -> palette.recorded
-                R.string.predicted_period, R.string.predicted_start -> palette.predicted
-                R.string.status_fertile -> palette.fertile
+                R.string.recorded_period -> Theme.colors.recorded
+                R.string.predicted_period, R.string.predicted_start -> Theme.colors.predicted
+                R.string.status_fertile -> Theme.colors.fertileWindow
                 else -> MaterialTheme.colorScheme.surface
             }
             val foreground = when (label) {
-                R.string.recorded_period -> palette.onRecorded
-                R.string.predicted_period, R.string.predicted_start, R.string.status_fertile -> palette.onLight
+                R.string.recorded_period -> Theme.colors.onRecorded
+                R.string.predicted_period, R.string.predicted_start, R.string.status_fertile -> Theme.colors.onPrimary
                 else -> MaterialTheme.colorScheme.onSurface
             }
             val outline = when (label) {
-                R.string.status_ovulation, R.string.today -> palette.ovulation
+                R.string.status_ovulation, R.string.today -> Theme.colors.ovulation
                 R.string.selected_date -> MaterialTheme.colorScheme.onSurface
                 else -> null
             }
@@ -362,17 +358,16 @@ private fun CalendarCell(
     modifier: Modifier,
     onSelect: () -> Unit,
 ) {
-    val palette = Theme.calendar
     val actual = info.actualPeriod != null
     val background = when {
-        actual -> palette.recorded
-        info.predictedPeriod -> palette.predicted
-        info.estimatedFertile -> palette.fertile
+        actual -> Theme.colors.recorded
+        info.predictedPeriod -> Theme.colors.predicted
+        info.estimatedFertile -> Theme.colors.fertileWindow
         else -> MaterialTheme.colorScheme.surface
     }
     val foreground = when {
-        actual -> palette.onRecorded
-        info.predictedPeriod || info.estimatedFertile -> palette.onLight
+        actual -> Theme.colors.onRecorded
+        info.predictedPeriod || info.estimatedFertile -> Theme.colors.onPrimary
         else -> MaterialTheme.colorScheme.onSurface
     }
     val status = when {
@@ -390,7 +385,7 @@ private fun CalendarCell(
         if (info.uncertain) stringResource(R.string.predictions_uncertain) else null,
     ).joinToString(", ")
     val shape = RoundedCornerShape(12.dp)
-    val todayOutline = if (actual) palette.onRecorded else MaterialTheme.colorScheme.secondary
+    val todayOutline = if (actual) Theme.colors.onRecorded else MaterialTheme.colorScheme.secondary
     val marker = when {
         actual -> "●"
         info.estimatedOvulation -> "○"

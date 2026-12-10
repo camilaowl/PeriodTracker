@@ -28,7 +28,6 @@ import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
-import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBarContainerColor
 import com.ca.periodtracker.ui.designsystem.utils.countText
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.statistics.StatsViewModel
@@ -49,9 +48,7 @@ fun StatsScreen() {
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.tab_statistics),
-                onSettingsClick = navigator::openSettings,
-                containerColor = AppTopBarContainerColor,
-                contentColor = Color.White,
+                onSettingsClick = navigator::openSettings
             )
         },
     ) { padding ->

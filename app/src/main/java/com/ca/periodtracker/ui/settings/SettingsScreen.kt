@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ca.periodtracker.R
 import com.ca.periodtracker.ui.designsystem.components.ControlCard
 import com.ca.periodtracker.ui.designsystem.components.NumberStepper
-import com.ca.periodtracker.ui.designsystem.theme.PeriodTrackerTheme
+import com.ca.periodtracker.ui.designsystem.theme.EveTheme
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -112,7 +112,7 @@ private fun DurationCard(
 @Preview(name = "Settings", widthDp = 390, heightDp = 620)
 @Composable
 private fun SettingsScreenPreview() {
-    PeriodTrackerTheme {
+    EveTheme {
         SettingsContent(
             state = SettingsUiState(),
             onEvent = {},

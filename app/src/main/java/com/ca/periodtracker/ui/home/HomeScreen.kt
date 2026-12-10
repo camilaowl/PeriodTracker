@@ -28,7 +28,6 @@ import com.ca.periodtracker.ui.designsystem.components.InfoCard
 import com.ca.periodtracker.ui.designsystem.components.calendar.TwoWeekCalendar
 import com.ca.periodtracker.ui.designsystem.components.buttons.PeriodStartsEndButton
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
-import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBarContainerColor
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import org.koin.compose.viewmodel.koinViewModel
@@ -43,9 +42,7 @@ fun HomeScreen() {
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.today),
-                onSettingsClick = navigator::openSettings,
-                containerColor = AppTopBarContainerColor,
-                contentColor = Color.White
+                onSettingsClick = navigator::openSettings
             )
         }
     ) { padding ->

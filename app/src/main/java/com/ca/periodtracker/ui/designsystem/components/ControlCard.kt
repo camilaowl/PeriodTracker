@@ -34,9 +34,9 @@ fun ControlCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = Theme.shapes.medium,
-        color = Theme.colors.surfaceContainerLowest,
+        color = Theme.colors.surfaceContainer,
         contentColor = Theme.colors.onSurface,
-        border = BorderStroke(1.dp, Theme.colors.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, Theme.colors.onSurfaceVariant.copy(alpha = 0.42f)),
         shadowElevation = Theme.elevations.low,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {

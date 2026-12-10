@@ -31,6 +31,21 @@ val Orange800 = Color(0xFFEF6C00)
 val Orange900 = Color(0xFFE65100)
 val DeepOrange900 = Color(0xFFBF360C)
 
+val Indigo50 = Color(0xFFE8EAF6)
+val Indigo100 = Color(0xFFC5CAE9)
+val Indigo200 = Color(0xFF9FA8DA)
+val Indigo300 = Color(0xFF7986CB)
+val Indigo400 = Color(0xFF5C6BC0)
+val Indigo500 = Color(0xFF3F51B5)
+val Indigo600 = Color(0xFF3949AB)
+val Indigo700 = Color(0xFF303F9F)
+val Indigo800 = Color(0xFF283593)
+val Indigo900 = Color(0xFF1A237E)
+val IndigoA100 = Color(0xFF8C9EFF)
+val IndigoA200 = Color(0xFF536DFE)
+val IndigoA400 = Color(0xFF3D5AFE)
+val IndigoA700 = Color(0xFF304FFE)
+
 @Immutable
 data class EveColors(
     val background: Color,
@@ -51,6 +66,7 @@ data class EveColors(
     val recorded: Color,
     val onRecorded: Color,
     val predicted: Color,
+    val onPredicted: Color,
     val fertileWindow: Color,
     val ovulation: Color
 )
@@ -60,7 +76,7 @@ internal val LightEveColors = EveColors(
     primary = Purple500,
     secondary = Green100,
     surface = White,
-    surfaceVariant = Grey100,
+    surfaceVariant = Indigo200,
     error = DarkRed,
     primaryContainer = Purple200,
     secondaryContainer = Green100,
@@ -69,11 +85,12 @@ internal val LightEveColors = EveColors(
     onPrimary = White,
     onSecondary = Grey900,
     onSurface = Grey900,
-    onSurfaceVariant = Grey50,
+    onSurfaceVariant = Black,
     onError = White,
     recorded = Orange800,
     onRecorded = Black,
     predicted = Blue100,
+    onPredicted = Grey900,
     fertileWindow = Green100,
     ovulation = Pink100
 )
@@ -83,7 +100,7 @@ internal val DarkEveColors = EveColors(
     primary = Purple500,
     secondary = Green100,
     surface = White,
-    surfaceVariant = Grey100,
+    surfaceVariant = Indigo400,
     error = DarkRed,
     primaryContainer = Purple200,
     secondaryContainer = Green100,
@@ -92,11 +109,12 @@ internal val DarkEveColors = EveColors(
     onPrimary = White,
     onSecondary = Grey900,
     onSurface = Grey900,
-    onSurfaceVariant = Grey50,
+    onSurfaceVariant = White,
     onError = White,
     recorded = DeepOrange900,
     onRecorded = White,
     predicted = Blue100,
+    onPredicted = Grey900,
     fertileWindow = Green100,
     ovulation = Pink100
 )

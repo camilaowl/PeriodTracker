@@ -1,11 +1,9 @@
 package com.ca.periodtracker.ui.designsystem.theme
 
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.platform.LocalContext
 
 object Theme {
     val colors: EveColors
@@ -14,8 +12,8 @@ object Theme {
     val typography: Typography
         @Composable @ReadOnlyComposable get() = LocalPeriodTrackerTypography.current
 
-    val shapes: Shapes
-        @Composable @ReadOnlyComposable get() = LocalPeriodTrackerShapes.current
+    val shapes: EveShapes
+        @Composable @ReadOnlyComposable get() = LocalEveShapes.current
 
     val spacing: PeriodTrackerSpacing
         @Composable @ReadOnlyComposable get() = LocalPeriodTrackerSpacing.current
@@ -28,7 +26,7 @@ object Theme {
 }
 
 @Composable
-fun PeriodTrackerTheme(
+fun EveTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -37,7 +35,7 @@ fun PeriodTrackerTheme(
     CompositionLocalProvider(
         LocalEveColors provides colors,
         LocalPeriodTrackerTypography provides DefaultPeriodTrackerTypography,
-        LocalPeriodTrackerShapes provides DefaultPeriodTrackerShapes,
+        LocalEveShapes provides DefaultEveShapes,
         LocalPeriodTrackerSpacing provides DefaultPeriodTrackerSpacing,
         LocalPeriodTrackerElevations provides DefaultPeriodTrackerElevations,
         LocalPeriodTrackerAlphas provides DefaultPeriodTrackerAlphas,

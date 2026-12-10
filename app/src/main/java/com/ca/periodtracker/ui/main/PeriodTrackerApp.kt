@@ -25,7 +25,7 @@ import com.ca.periodtracker.navigation.AppNavigator
 import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.navigation.MainRoute
 import com.ca.periodtracker.navigation.bottombar.BottomBar
-import com.ca.periodtracker.ui.designsystem.theme.PeriodTrackerTheme
+import com.ca.periodtracker.ui.designsystem.theme.EveTheme
 
 @Composable
 fun PeriodTrackerApp(onExit: () -> Unit) {
@@ -50,7 +50,7 @@ fun PeriodTrackerApp(onExit: () -> Unit) {
         }
     }
 
-    PeriodTrackerTheme {
+    EveTheme {
         CompositionLocalProvider(LocalNavigator provides navigator) {
             Scaffold(
                 contentWindowInsets = if (isMainDestination) {
