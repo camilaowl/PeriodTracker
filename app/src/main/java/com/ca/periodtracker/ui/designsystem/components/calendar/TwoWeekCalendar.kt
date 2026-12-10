@@ -1,4 +1,4 @@
-package com.ca.periodtracker.ui.designsystem.components
+package com.ca.periodtracker.ui.designsystem.components.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

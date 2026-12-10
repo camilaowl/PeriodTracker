@@ -25,7 +25,7 @@ import com.ca.domain.model.CyclePhase
 import com.ca.periodtracker.R
 import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.InfoCard
-import com.ca.periodtracker.ui.designsystem.components.TwoWeekCalendar
+import com.ca.periodtracker.ui.designsystem.components.calendar.TwoWeekCalendar
 import com.ca.periodtracker.ui.designsystem.components.buttons.PeriodStartsEndButton
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBarContainerColor

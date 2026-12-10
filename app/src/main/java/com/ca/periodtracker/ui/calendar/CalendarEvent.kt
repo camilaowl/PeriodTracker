@@ -19,5 +19,4 @@ sealed interface CalendarEvent {
     data object RequestDelete : CalendarEvent
     data object ConfirmDelete : CalendarEvent
     data object CancelDelete : CalendarEvent
-    data object Retry : CalendarEvent
 }
