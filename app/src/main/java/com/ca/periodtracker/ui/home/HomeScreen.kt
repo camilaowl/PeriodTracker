@@ -31,9 +31,9 @@ import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.InfoCard
 import com.ca.periodtracker.ui.designsystem.components.TwoWeekCalendar
 import com.ca.periodtracker.ui.designsystem.components.buttons.PeriodStartsEndButton
-import com.ca.periodtracker.ui.designsystem.components.formatDate
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
 import com.ca.periodtracker.ui.designsystem.theme.Theme
+import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable

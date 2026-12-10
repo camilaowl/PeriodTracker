@@ -9,7 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ca.periodtracker.ui.main.MainActivity
-import com.ca.periodtracker.ui.designsystem.components.formatDate
+import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter

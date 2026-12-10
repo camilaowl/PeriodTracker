@@ -30,8 +30,8 @@ import com.ca.periodtracker.feature.calendar.presentation.components.periodedito
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
-import com.ca.periodtracker.ui.designsystem.components.formatDate
-import com.ca.periodtracker.ui.designsystem.components.resourceId
+import com.ca.periodtracker.ui.designsystem.utils.formatDate
+import com.ca.periodtracker.ui.designsystem.utils.resourceId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields

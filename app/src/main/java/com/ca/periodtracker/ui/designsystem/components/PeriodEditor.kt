@@ -16,8 +16,8 @@ import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
 import com.ca.periodtracker.ui.calendar.CalendarUiState
 import com.ca.periodtracker.ui.designsystem.components.DateSelectionSheet
 import com.ca.periodtracker.ui.designsystem.components.Notice
-import com.ca.periodtracker.ui.designsystem.components.formatDate
-import com.ca.periodtracker.ui.designsystem.components.resourceId
+import com.ca.periodtracker.ui.designsystem.utils.formatDate
+import com.ca.periodtracker.ui.designsystem.utils.resourceId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

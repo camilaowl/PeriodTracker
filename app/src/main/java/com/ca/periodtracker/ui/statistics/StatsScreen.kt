@@ -24,8 +24,8 @@ import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
 import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.ScreenColumn
-import com.ca.periodtracker.ui.designsystem.components.countText
-import com.ca.periodtracker.ui.designsystem.components.formatDate
+import com.ca.periodtracker.ui.designsystem.utils.countText
+import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.statistics.StatsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
