@@ -12,11 +12,11 @@ import java.time.LocalDate
 interface CalendarRepository {
     fun observePeriods(): Flow<List<Period>>
 
-    fun currentCycle(): Flow<CurrentCycle>
+    fun currentCycle(): Flow<CurrentCycle?>
 
     fun cycles(): Flow<List<Cycle>>
 
-    fun prediction(): Flow<CyclePrediction>
+    fun prediction(): Flow<CyclePrediction?>
 
     fun calendarDaysForRange(from: LocalDate, to: LocalDate): Flow<List<CalendarDayInfo>>
 

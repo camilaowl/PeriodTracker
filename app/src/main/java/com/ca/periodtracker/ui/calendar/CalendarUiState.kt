@@ -1,6 +1,6 @@
 package com.ca.periodtracker.ui.calendar
 
-import com.ca.periodtracker.core.domain.CyclePrediction
+import com.ca.domain.model.CyclePrediction
 import com.ca.periodtracker.core.domain.PeriodValidationError
 import com.ca.domain.model.Period
 import java.time.LocalDate

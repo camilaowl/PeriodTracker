@@ -30,15 +30,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ca.domain.model.CalendarDayInfo
+import com.ca.domain.model.Period
 import com.ca.periodtracker.R
 import com.ca.periodtracker.ui.designsystem.theme.PeriodTrackerTheme
 import com.ca.periodtracker.ui.designsystem.theme.Theme
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 enum class PeriodDayStyle { Recorded, Predicted }
@@ -49,16 +49,11 @@ private val DateColor = Color(0xFFE8F2FB)
 private val RecordedColor = Color(0xFF087F80)
 private val PredictedColor = Color(0xFF63DAD8)
 
-fun twoWeekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-
-/** Shows the week containing [weekOf], starting on Monday, followed by the next week. */
 @Composable
 fun TwoWeekCalendar(
-    weekOf: LocalDate,
-    periodDays: Map<LocalDate, PeriodDayStyle>,
+    days: List<CalendarDayInfo>,
     modifier: Modifier = Modifier,
 ) {
-    val firstDate = twoWeekStart(weekOf)
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val accessibleDateFormat = remember(locale) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
@@ -72,15 +67,19 @@ fun TwoWeekCalendar(
             .padding(horizontal = spacing.large, vertical = spacing.small + spacing.extraSmall),
         verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
-        repeat(2) { week ->
+        days.chunked(7).forEach { week ->
             Row(Modifier.fillMaxWidth()) {
-                repeat(7) { day ->
-                    val date = firstDate.plusDays((week * 7 + day).toLong())
+                week.forEach { day ->
+                    val date = day.date
                     TwoWeekCalendarDay(
                         weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
                         dateNumber = date.dayOfMonth,
                         accessibleDate = date.format(accessibleDateFormat),
-                        periodStyle = periodDays[date],
+                        periodStyle = when {
+                            day.actualPeriod != null -> PeriodDayStyle.Recorded
+                            day.predictedPeriod -> PeriodDayStyle.Predicted
+                            else -> null
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -171,11 +170,21 @@ private fun Modifier.predictedPeriodOutline(): Modifier = drawWithCache {
 @Composable
 private fun TwoWeekCalendarPreview() {
     val firstDate = LocalDate.of(2026, 6, 1)
-    val periodDays = buildMap {
-        for (day in 1..2) put(firstDate.withDayOfMonth(day), PeriodDayStyle.Recorded)
-        for (day in 11..14) put(firstDate.withDayOfMonth(day), PeriodDayStyle.Predicted)
+    val days = List(14) { offset ->
+        val date = firstDate.plusDays(offset.toLong())
+        CalendarDayInfo(
+            date = date,
+            cycleDay = null,
+            actualPeriod = if (offset < 2) Period(startDate = firstDate, endDate = firstDate.plusDays(1)) else null,
+            status = null,
+            predictedPeriod = offset in 10..13,
+            estimatedFertile = false,
+            estimatedOvulation = false,
+            predictedStart = offset == 10,
+            uncertain = false,
+        )
     }
     PeriodTrackerTheme {
-        TwoWeekCalendar(weekOf = firstDate, periodDays = periodDays)
+        TwoWeekCalendar(days = days)
     }
 }

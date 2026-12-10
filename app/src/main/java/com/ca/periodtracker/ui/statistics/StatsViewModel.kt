@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.core.domain.*
 import com.ca.domain.repository.CalendarRepository
+import com.ca.domain.model.Period
+import com.ca.domain.utils.CycleCalculator
 import com.ca.periodtracker.feature.stats.presentation.StatsEffect
 import com.ca.periodtracker.feature.stats.presentation.StatsEvent
 import com.ca.periodtracker.feature.stats.presentation.StatsUiState
@@ -15,7 +17,7 @@ import kotlinx.coroutines.launch
 class StatsViewModel(
     private val periods: CalendarRepository,
     private val dateSource: CurrentDateSource,
-    private val calculator: CycleCalculatorOld = CycleCalculatorOld(),
+    private val calculator: CycleCalculator,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(StatsUiState())
     val state = mutableState.asStateFlow()
@@ -36,7 +38,9 @@ class StatsViewModel(
             combine(periods.observePeriods(), dateSource.today) { records, today ->
                 StatsUiState(
                     calculator.statistics(records),
-                    calculator.cycleDay(records, today),
+                    records.filter { !it.startDate.isAfter(today) }
+                        .maxByOrNull(Period::startDate)
+                        ?.let { calculator.cycleDay(it.startDate, today).toLong() },
                     loading = false
                 )
             }.catch { mutableState.update { it.copy(loading = false, loadFailed = true) } }

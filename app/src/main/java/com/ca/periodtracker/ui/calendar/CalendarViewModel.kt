@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.ca.periodtracker.R
 import com.ca.periodtracker.core.domain.*
 import com.ca.domain.model.Period
+import com.ca.domain.utils.CycleCalculator
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.repository.InvalidPeriodRecordException
 import com.ca.domain.repository.SettingsRepository
@@ -22,7 +23,7 @@ class CalendarViewModel(
     private val settings: SettingsRepository,
     private val dateSource: CurrentDateSource,
     private val saved: SavedStateHandle,
-    private val calculator: CycleCalculatorOld = CycleCalculatorOld(),
+    private val calculator: CycleCalculator,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(
         CalendarUiState(
@@ -48,7 +49,7 @@ class CalendarViewModel(
         mutableState.update { it.copy(loading = true, loadFailed = false) }
         job = viewModelScope.launch {
             combine(periods.observePeriods(), settings.userPreferencies(), dateSource.today) { records, configuration, today ->
-                Triple(records, calculator.predict(records, configuration, today), today)
+                Triple(records, records.maxByOrNull(Period::startDate)?.let { calculator.predict(it.startDate, configuration) }, today)
             }.catch { mutableState.update { it.copy(loading = false, loadFailed = true) } }
                 .collect { (records, prediction, today) ->
                     mutableState.update { it.copy(history = records, prediction = prediction, today = today, loading = false, loadFailed = false) }

@@ -1,6 +1,6 @@
 package com.ca.periodtracker.feature.stats.presentation
 
-import com.ca.periodtracker.core.domain.CycleStatistics
+import com.ca.domain.model.CycleStatistics
 
 data class StatsUiState(
     val statistics: CycleStatistics = CycleStatistics(),

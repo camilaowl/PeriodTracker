@@ -15,7 +15,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.ca.periodtracker.R
-import com.ca.periodtracker.core.domain.CycleStatus
+import com.ca.domain.model.CycleStatus
 import com.ca.periodtracker.core.domain.PeriodValidationError
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

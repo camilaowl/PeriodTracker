@@ -22,8 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ca.domain.model.CalendarDayInfo
 import com.ca.periodtracker.R
 import com.ca.periodtracker.ui.designsystem.theme.Theme
-import com.ca.periodtracker.core.domain.CycleCalculatorOld
-import com.ca.periodtracker.core.domain.CyclePrediction
+import com.ca.domain.utils.CycleCalculator
+import com.ca.domain.model.CyclePrediction
 import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
 import com.ca.periodtracker.navigation.CALENDAR_EDIT_PERIOD_ID
 import com.ca.periodtracker.feature.calendar.presentation.components.periodeditor.PeriodEditor
@@ -64,7 +64,7 @@ fun CalendarContent(
     state: CalendarUiState,
     onEvent: (CalendarEvent) -> Unit,
 ) {
-    val calculator = remember { CycleCalculatorOld() }
+    val calculator = remember { CycleCalculator() }
     val selectedInfo = calculator.dayInfo(state.history, state.prediction, state.selectedDate, state.today)
     val previousMonth = stringResource(R.string.previous_month)
     val nextMonth = stringResource(R.string.next_month)
@@ -263,10 +263,9 @@ private fun DaySummary(info: CalendarDayInfo, prediction: CyclePrediction?) {
         Text(period.endDate?.let { stringResource(R.string.period_end_value, formatDate(it)) } ?: stringResource(R.string.ongoing_period))
     }
     if (info.predictedStart) Text(stringResource(R.string.predicted_start))
-    if (info.estimatedFertile && prediction != null) Text(stringResource(R.string.estimated_fertile_dates,
-        formatDate(prediction.fertileWindow.start),
-        formatDate(prediction.fertileWindow.endInclusive)
-    ))
+    if (info.estimatedFertile) prediction?.estimatedFertileWindow?.let { window ->
+        Text(stringResource(R.string.estimated_fertile_dates, formatDate(window.startDate), formatDate(window.endDate)))
+    }
     if (info.estimatedOvulation) Text(stringResource(R.string.status_ovulation))
     if (info.uncertain) Text(stringResource(R.string.predictions_uncertain), color = MaterialTheme.colorScheme.error)
 }

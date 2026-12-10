@@ -1,6 +1,5 @@
 package com.ca.domain.model
 
-import com.ca.periodtracker.core.domain.CycleStatus
 import java.time.LocalDate
 
 data class CalendarDayInfo(

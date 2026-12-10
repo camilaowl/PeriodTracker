@@ -18,7 +18,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ca.periodtracker.R
-import com.ca.periodtracker.core.domain.CycleStatistics
+import com.ca.domain.model.CycleStatistics
 import com.ca.domain.model.Period
 import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
@@ -54,12 +54,12 @@ fun StatsContent(
         if (!state.loading && !state.loadFailed) {
             SummaryCard(
                 stringResource(R.string.average_cycle),
-                statistics.averageCycleDays,
+                statistics.averageCycleLengthDays?.toLong(),
                 statistics.recentCycles.size
             )
             SummaryCard(
                 stringResource(R.string.average_period),
-                statistics.averagePeriodDays,
+                statistics.averagePeriodLengthDays?.toLong(),
                 statistics.periodSampleCount
             )
             Card(Modifier.fillMaxWidth()) {
@@ -125,7 +125,7 @@ fun StatsContent(
                                 formatDate(cycle.endDate)
                             ), style = MaterialTheme.typography.titleMedium
                         )
-                        Text(countText(R.plurals.cycle_length_value, cycle.lengthDays))
+                        Text(countText(R.plurals.cycle_length_value, cycle.lengthDays.toLong()))
                         PeriodDetails(cycle.period)
                         Text(
                             stringResource(R.string.open_in_calendar),
@@ -162,11 +162,11 @@ private fun CycleChart(statistics: CycleStatistics) {
     val cycles = statistics.recentCycles
     val barColor = MaterialTheme.colorScheme.primary
     val lineColor = MaterialTheme.colorScheme.secondary
-    val description = countText(R.plurals.chart_accessibility, statistics.averageCycleDays ?: 0)
+    val description = countText(R.plurals.chart_accessibility, statistics.averageCycleLengthDays?.toLong() ?: 0)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.recent_cycles_chart), style = MaterialTheme.typography.titleMedium)
-            Text(countText(R.plurals.average_line, statistics.averageCycleDays ?: 0), color = lineColor, style = MaterialTheme.typography.labelLarge)
+            Text(countText(R.plurals.average_line, statistics.averageCycleLengthDays?.toLong() ?: 0), color = lineColor, style = MaterialTheme.typography.labelLarge)
             Canvas(Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = description }) {
                 val maximum = cycles.maxOf { it.lengthDays }.toFloat().coerceAtLeast(1f) * 1.15f
                 val step = size.width / cycles.size
@@ -178,10 +178,10 @@ private fun CycleChart(statistics: CycleStatistics) {
                 drawLine(lineColor, Offset(0f, lineY), Offset(size.width, lineY), strokeWidth = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
             }
             Row(Modifier.fillMaxWidth()) {
-                cycles.forEach { cycle -> Text(countText(R.plurals.days_value, cycle.lengthDays), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                cycles.forEach { cycle -> Text(countText(R.plurals.days_value, cycle.lengthDays.toLong()), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
             }
             cycles.forEach { cycle ->
-                Text(pluralStringResource(R.plurals.chart_cycle_label, cycle.lengthDays.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                Text(pluralStringResource(R.plurals.chart_cycle_label, cycle.lengthDays,
                     formatDate(cycle.period.startDate),
                     formatDate(cycle.endDate), cycle.lengthDays), style = MaterialTheme.typography.bodySmall)
             }

@@ -5,11 +5,12 @@ import com.ca.domain.model.CalendarDayInfo
 import com.ca.domain.model.Cycle
 import com.ca.domain.model.CycleDefaults
 import com.ca.domain.model.CyclePrediction
+import com.ca.domain.model.CyclePhase
 import com.ca.domain.model.CycleStatistics
 import com.ca.domain.model.DateRange
 import com.ca.domain.model.Period
 import com.ca.domain.model.UserPreferencies
-import com.ca.periodtracker.core.domain.CycleStatus
+import com.ca.domain.model.CycleStatus
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -70,21 +71,101 @@ class CycleCalculator(
             .toInt() + 1
     }
 
-    fun predict(lastPeriodStart: LocalDate, settings: UserPreferencies): CyclePrediction? {
-        if (settings.averageMenstruationDuration <= 0) return null
+    fun currentCycle(
+        period: Period,
+        prediction: CyclePrediction?,
+        asOf: LocalDate,
+    ): CurrentCycle {
+        return CurrentCycle(
+            period = period,
+            dayNumber = cycleDay(
+                cycleStart = period.startDate,
+                date = asOf,
+            ),
+            phase = estimateCyclePhase(
+                period = period,
+                prediction = prediction,
+                date = asOf,
+            ),
+        )
+    }
+
+    private fun estimateCyclePhase(
+        period: Period,
+        prediction: CyclePrediction?,
+        date: LocalDate,
+    ): CyclePhase {
+        if (isMenstrualDay(period, date)) {
+            return CyclePhase.MENSTRUAL
+        }
+
+        if (prediction == null) {
+            return CyclePhase.UNKNOWN
+        }
+
+        if (!date.isBefore(prediction.expectedPeriod.startDate)) {
+            return CyclePhase.UNKNOWN
+        }
+
+        val ovulationDate = prediction.estimatedOvulationDate
+            ?: return CyclePhase.UNKNOWN
+
+        return when {
+            date.isBefore(ovulationDate) -> CyclePhase.FOLLICULAR
+            date == ovulationDate -> CyclePhase.OVULATORY
+            else -> CyclePhase.LUTEAL
+        }
+    }
+
+    private fun isMenstrualDay(
+        period: Period,
+        date: LocalDate,
+    ): Boolean {
+        return !date.isBefore(period.startDate) &&
+                (period.endDate == null ||
+                        !date.isAfter(period.endDate))
+    }
+
+    private fun predict(
+        lastPeriod: Period,
+        statistics: CycleStatistics,
+        defaults: CycleDefaults,
+    ): CyclePrediction {
+        val cycleLengthDays =
+            statistics.averageCycleLengthDays
+                ?: defaults.cycleLengthDays
+
+        val periodLengthDays =
+            statistics.averagePeriodLengthDays
+                ?: defaults.periodLengthDays
 
         val expectedPeriod = predictNextPeriod(
-            lastPeriodStart = lastPeriodStart,
-            cycleLengthDays = settings.averageCycleDuration,
-            periodLengthDays = settings.averageMenstruationDuration,
+            lastPeriodStart = lastPeriod.startDate,
+            cycleLengthDays = cycleLengthDays,
+            periodLengthDays = periodLengthDays,
         )
-        val ovulation = estimateOvulation(expectedPeriod.startDate, settings.averageLutealPhase)
+
+        val ovulationDate = estimateOvulation(
+            expectedPeriodStart = expectedPeriod.startDate,
+            lutealPhaseDays = CycleConstants.lutealLengthDays
+        ).takeIf {
+            it.isAfter(lastPeriod.startDate) &&
+                    (lastPeriod.endDate == null ||
+                            it.isAfter(lastPeriod.endDate))
+        }
+
+        val fertileWindow = ovulationDate
+            ?.let { estimateFertileWindow(it) }
+            ?.takeIf {
+                !it.startDate.isBefore(lastPeriod.startDate)
+            }
+
         return CyclePrediction(
             expectedPeriod = expectedPeriod,
-            estimatedOvulationDate = ovulation,
-            estimatedFertileWindow = estimateFertileWindow(ovulation),
-            cycleLengthUsed = settings.averageCycleDuration,
-            periodLengthUsed = settings.averageMenstruationDuration,
+            estimatedOvulationDate = ovulationDate,
+            estimatedFertileWindow = fertileWindow,
+            cycleLengthUsed = cycleLengthDays,
+            periodLengthUsed = periodLengthDays,
         )
     }
 
@@ -123,6 +204,18 @@ class CycleCalculator(
             predictedStart = actual == null && prediction?.expectedPeriod?.startDate == date,
             uncertain = actual == null && hasInfo && prediction != null &&
                 prediction.expectedPeriod.startDate.isBefore(today),
+        )
+    }
+
+    private fun statistics(
+        periods: List<Period>,
+        cycles: List<Cycle>,
+    ): CycleStatistics {
+        return CycleStatistics(
+            averageCycleLengthDays = calculateAverageCycleLength(cycles),
+            averagePeriodLengthDays = calculateAveragePeriodLength(periods),
+            cycleSampleCount = cycles.size,
+            periodSampleCount = periods.size,
         )
     }
 

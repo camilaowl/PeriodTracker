@@ -1,9 +1,14 @@
 package com.ca.periodtracker.ui.home
 
 import android.app.Activity
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -11,7 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ca.periodtracker.R
 import com.ca.periodtracker.navigation.LocalNavigator
-import com.ca.periodtracker.ui.designsystem.components.*
+import com.ca.periodtracker.ui.designsystem.components.TwoWeekCalendar
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -56,12 +61,9 @@ fun HomeContent(
     onEvent: (HomeEvent) -> Unit,
     innerPadding: PaddingValues
 ) {
-    Surface(
-
-    ) {
-        TwoWeekCalendar(
-            weekOf = state.today,
-            periodDays = state.history
-        )
+    Surface(modifier = Modifier.padding(innerPadding)) {
+        if (state.calendarDays.isNotEmpty()) {
+            TwoWeekCalendar(days = state.calendarDays)
+        }
     }
 }
