@@ -1,12 +1,15 @@
 package com.ca.periodtracker.ui.home
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ca.domain.model.Period
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.repository.SettingsRepository
 import com.ca.domain.usecase.GetTwoWeeksDayInfo
 import com.ca.periodtracker.core.domain.CurrentDateSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,7 +55,17 @@ class HomeViewModel(
     fun onEvent(event: HomeEvent) {
         when (event) {
             is HomeEvent.PeriodStarts -> {
-
+                dateSource.refresh()
+                val period = Period(startDate = dateSource.today.value)
+                viewModelScope.launch {
+                    try {
+                        calendarRepository.save(period)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        Log.w("HomeViewModel", "Could not save period start (${failure.javaClass.simpleName})")
+                    }
+                }
             }
             is HomeEvent.PeriodEnds -> {
             }
