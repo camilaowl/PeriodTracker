@@ -7,6 +7,8 @@
     <string name="period_starts">Period Starts</string>
     <string name="period_ends">Period Ends</string>
     <string name="cycle_phase">Cycle phase</string>
+    <string name="estimated_follicular_phase">Estimated follicular phase</string>
+    <string name="estimated_luteal_phase">Estimated luteal phase</string>
     <string name="expected_ovulation">Expected ovulation</string>
     <string name="next_period">Next period</string>
     <string name="app_name">Period Tracker</string>
