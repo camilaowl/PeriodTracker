@@ -6,7 +6,7 @@ import com.ca.periodtracker.core.database.entities.PeriodEntity
 
 @Database(
     entities = [PeriodEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class PeriodTrackerDatabase : RoomDatabase() {

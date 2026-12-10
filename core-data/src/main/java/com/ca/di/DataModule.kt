@@ -13,6 +13,6 @@ val dataModule = module {
         val dateSource: CurrentDateSource = get()
         PeriodRecordValidator { dateSource.today.value }
     }
-    single<CalendarRepository> { CalendarRepositoryImpl(get(), get(), get(), get()) }
+    single<CalendarRepository> { CalendarRepositoryImpl(get(), get(), get(), get(), get(), get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
 }

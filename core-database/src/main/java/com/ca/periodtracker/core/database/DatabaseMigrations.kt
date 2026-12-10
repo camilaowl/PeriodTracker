@@ -12,7 +12,10 @@ object DatabaseMigrations {
 
     val InitializeSettings = object : RoomDatabase.Callback() {
         override suspend fun onCreate(connection: SQLiteConnection) {
-            connection.execute(DefaultSettings)
+            val hasSettingsTable = connection.prepare(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_settings'"
+            ).use { it.step() }
+            if (hasSettingsTable) connection.execute(DefaultSettings)
         }
     }
 
@@ -48,6 +51,13 @@ object DatabaseMigrations {
             connection.execute("CREATE UNIQUE INDEX index_period_records_start_date ON period_records (start_date)")
             connection.execute(CreateSettings)
             connection.execute(DefaultSettings)
+        }
+    }
+
+    val From2To3 = object : Migration(2, 3) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            // Both version 2 schemas have the same period_records table. Room validates it and
+            // updates the identity hash. Keep any legacy user_settings rows for data preservation.
         }
     }
 }

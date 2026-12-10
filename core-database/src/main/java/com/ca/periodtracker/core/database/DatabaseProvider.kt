@@ -13,7 +13,7 @@ object DatabaseProvider {
         PeriodTrackerDatabase::class.java,
         name,
     ).setDriver(BundledSQLiteDriver())
-        .addMigrations(DatabaseMigrations.From1To2)
+        .addMigrations(DatabaseMigrations.From1To2, DatabaseMigrations.From2To3)
         .addCallback(DatabaseMigrations.InitializeSettings)
         .build()
 }

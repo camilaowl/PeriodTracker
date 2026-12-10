@@ -3,7 +3,6 @@ package com.ca.domain.utils
 import com.ca.domain.model.CurrentCycle
 import com.ca.domain.model.CalendarDayInfo
 import com.ca.domain.model.Cycle
-import com.ca.domain.model.CycleDefaults
 import com.ca.domain.model.CyclePrediction
 import com.ca.domain.model.CyclePhase
 import com.ca.domain.model.CycleStatistics
@@ -15,11 +14,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-class CycleCalculator(
-//    private val currentDate: LocalDate,
-//    private val periodRecords: List<Period>,
-//    private val cycleDefaults: CycleDefaults
-) {
+class CycleCalculator {
 
     data class CycleSnapshot(
         val asOf: LocalDate,
@@ -29,38 +24,25 @@ class CycleCalculator(
         val completedCycles: List<Cycle>,
     )
 
-//    fun calculate(
-//        periodRecords: List<Period>,
-//        cycleDefaults: CycleDefaults,
-//        currentDate: LocalDate
-//    ): CycleSnapshot {
-//        val history = validateAndSort(periods, asOf)
-//
-//        val completedCycles = buildCompletedCycles(history)
-//
-//        val statistics = calculateStatistics(
-//            periods = history,
-//            cycles = completedCycles,
-//        )
-//
-//        val latestPeriod = history.lastOrNull()
-//
-//        val prediction = latestPeriod?.let {
-//            predict(it, statistics, defaults)
-//        }
-//
-//        val currentCycle = latestPeriod?.let {
-//            calculateCurrentCycle(it, prediction, asOf)
-//        }
-//
-//        return CycleSnapshot(
-//            asOf = asOf,
-//            currentCycle = currentCycle,
-//            statistics = statistics,
-//            prediction = prediction,
-//            completedCycles = completedCycles,
-//        )
-//    }
+    fun calculate(
+        periodRecords: List<Period>,
+        settings: UserPreferencies,
+        asOf: LocalDate,
+    ): CycleSnapshot {
+        val history = periodRecords.filter { !it.startDate.isAfter(asOf) }.sortedBy(Period::startDate)
+        val completedCycles = buildCompletedCycles(history)
+        val statistics = statistics(history, completedCycles)
+        val latestPeriod = history.lastOrNull()
+        val prediction = latestPeriod?.let { predict(it, statistics, settings) }
+
+        return CycleSnapshot(
+            asOf = asOf,
+            currentCycle = latestPeriod?.let { currentCycle(it, prediction, asOf) },
+            statistics = statistics,
+            prediction = prediction,
+            completedCycles = completedCycles,
+        )
+    }
 
     fun cycleDay(
         cycleStart: LocalDate,
@@ -126,18 +108,38 @@ class CycleCalculator(
                         !date.isAfter(period.endDate))
     }
 
+    fun predict(lastPeriodStart: LocalDate, settings: UserPreferencies): CyclePrediction? {
+        if (settings.averageMenstruationDuration <= 0) return null
+
+        val expectedPeriod = predictNextPeriod(
+            lastPeriodStart = lastPeriodStart,
+            cycleLengthDays = settings.averageCycleDuration,
+            periodLengthDays = settings.averageMenstruationDuration,
+        )
+        val ovulationDate = estimateOvulation(expectedPeriod.startDate, settings.averageLutealPhase)
+        return CyclePrediction(
+            expectedPeriod = expectedPeriod,
+            estimatedOvulationDate = ovulationDate,
+            estimatedFertileWindow = estimateFertileWindow(ovulationDate),
+            cycleLengthUsed = settings.averageCycleDuration,
+            periodLengthUsed = settings.averageMenstruationDuration,
+        )
+    }
+
     private fun predict(
         lastPeriod: Period,
         statistics: CycleStatistics,
-        defaults: CycleDefaults,
+        settings: UserPreferencies,
     ): CyclePrediction {
         val cycleLengthDays =
             statistics.averageCycleLengthDays
-                ?: defaults.cycleLengthDays
+                ?: settings.averageCycleDuration.takeIf { it > 0 }
+                ?: CycleConstants.cycleLengthDays
 
         val periodLengthDays =
             statistics.averagePeriodLengthDays
-                ?: defaults.periodLengthDays
+                ?: settings.averageMenstruationDuration.takeIf { it > 0 }
+                ?: CycleConstants.periodLengthDays
 
         val expectedPeriod = predictNextPeriod(
             lastPeriodStart = lastPeriod.startDate,
@@ -147,7 +149,8 @@ class CycleCalculator(
 
         val ovulationDate = estimateOvulation(
             expectedPeriodStart = expectedPeriod.startDate,
-            lutealPhaseDays = CycleConstants.lutealLengthDays
+            lutealPhaseDays = settings.averageLutealPhase.takeIf { it > 0 }
+                ?: CycleConstants.lutealLengthDays,
         ).takeIf {
             it.isAfter(lastPeriod.startDate) &&
                     (lastPeriod.endDate == null ||
@@ -207,6 +210,22 @@ class CycleCalculator(
         )
     }
 
+    fun statistics(periods: List<Period>): CycleStatistics {
+        val history = periods.sortedBy(Period::startDate)
+        return statistics(history, buildCompletedCycles(history))
+    }
+
+    private fun buildCompletedCycles(history: List<Period>): List<Cycle> = history
+        .asSequence()
+        .zipWithNext()
+        .mapNotNull { (period, nextPeriod) ->
+            val endDate = period.endDate ?: return@mapNotNull null
+            if (endDate.isBefore(period.startDate) || !endDate.isBefore(nextPeriod.startDate)) {
+                return@mapNotNull null
+            }
+            Cycle(period, nextPeriod.startDate)
+        }.toList()
+
     private fun statistics(
         periods: List<Period>,
         cycles: List<Cycle>,
@@ -216,6 +235,7 @@ class CycleCalculator(
             averagePeriodLengthDays = calculateAveragePeriodLength(periods),
             cycleSampleCount = cycles.size,
             periodSampleCount = periods.size,
+            completedCycles = cycles,
         )
     }
 
@@ -234,7 +254,7 @@ class CycleCalculator(
         periods: List<Period>,
     ): Int? {
         return periods
-            .mapNotNull { it.durationDays }
+            .mapNotNull { it.durationDays?.takeIf { days -> days > 0 } }
             .takeLast(6)
             .takeIf { it.isNotEmpty() }
             ?.average()

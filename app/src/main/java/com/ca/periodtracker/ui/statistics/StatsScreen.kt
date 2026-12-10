@@ -55,7 +55,7 @@ fun StatsContent(
             SummaryCard(
                 stringResource(R.string.average_cycle),
                 statistics.averageCycleLengthDays?.toLong(),
-                statistics.recentCycles.size
+                statistics.cycleSampleCount
             )
             SummaryCard(
                 stringResource(R.string.average_period),
@@ -74,36 +74,12 @@ fun StatsContent(
                     )
                 }
             }
-            if (statistics.currentPeriod == null) Notice(stringResource(R.string.statistics_empty))
-            if (statistics.recentCycles.isEmpty()) {
-                Notice(stringResource(R.string.chart_empty))
-            } else CycleChart(statistics)
-            statistics.currentPeriod?.let { period ->
+            if (statistics.currentCycle == null) Notice(stringResource(R.string.statistics_empty))
+            statistics.currentCycle?.let { period ->
                 Text(
                     stringResource(R.string.current_cycle),
                     style = MaterialTheme.typography.titleLarge
                 )
-                Card(
-                    onClick = { onEvent(StatsEvent.OpenCycle(period.id)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.ongoing_cycle),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        state.currentCycleDay?.let { Text(stringResource(R.string.cycle_day, it)) }
-                        PeriodDetails(period)
-                        Text(
-                            stringResource(R.string.open_in_calendar),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
             }
             if (statistics.completedCycles.isNotEmpty()) Text(
                 stringResource(R.string.cycle_history),
@@ -126,7 +102,6 @@ fun StatsContent(
                             ), style = MaterialTheme.typography.titleMedium
                         )
                         Text(countText(R.plurals.cycle_length_value, cycle.lengthDays.toLong()))
-                        PeriodDetails(cycle.period)
                         Text(
                             stringResource(R.string.open_in_calendar),
                             style = MaterialTheme.typography.labelLarge,
@@ -150,41 +125,3 @@ private fun SummaryCard(title: String, days: Long?, samples: Int) {
     }
 }
 
-@Composable
-private fun PeriodDetails(period: Period) {
-    Text(stringResource(R.string.period_start_value, formatDate(period.startDate)))
-    Text(period.endDate?.let { stringResource(R.string.period_end_value, formatDate(it)) } ?: stringResource(R.string.ongoing_period))
-    period.durationDays?.let { Text(countText(R.plurals.period_duration_value, it.toLong())) }
-}
-
-@Composable
-private fun CycleChart(statistics: CycleStatistics) {
-    val cycles = statistics.recentCycles
-    val barColor = MaterialTheme.colorScheme.primary
-    val lineColor = MaterialTheme.colorScheme.secondary
-    val description = countText(R.plurals.chart_accessibility, statistics.averageCycleLengthDays?.toLong() ?: 0)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.recent_cycles_chart), style = MaterialTheme.typography.titleMedium)
-            Text(countText(R.plurals.average_line, statistics.averageCycleLengthDays?.toLong() ?: 0), color = lineColor, style = MaterialTheme.typography.labelLarge)
-            Canvas(Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = description }) {
-                val maximum = cycles.maxOf { it.lengthDays }.toFloat().coerceAtLeast(1f) * 1.15f
-                val step = size.width / cycles.size
-                cycles.forEachIndexed { index, cycle ->
-                    val height = size.height * cycle.lengthDays / maximum
-                    drawRoundRect(barColor, Offset(step * index + step * .2f, size.height - height), Size(step * .6f, height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
-                }
-                val lineY = size.height * (1 - (statistics.exactCycleMean ?: 0.0).toFloat() / maximum)
-                drawLine(lineColor, Offset(0f, lineY), Offset(size.width, lineY), strokeWidth = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-            }
-            Row(Modifier.fillMaxWidth()) {
-                cycles.forEach { cycle -> Text(countText(R.plurals.days_value, cycle.lengthDays.toLong()), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-            }
-            cycles.forEach { cycle ->
-                Text(pluralStringResource(R.plurals.chart_cycle_label, cycle.lengthDays,
-                    formatDate(cycle.period.startDate),
-                    formatDate(cycle.endDate), cycle.lengthDays), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}

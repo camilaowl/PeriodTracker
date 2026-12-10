@@ -1,157 +1,165 @@
-# Period Tracker — Engineering Instructions
+# Period Tracker — Engineering Rules
 
-## Current Development Phase
+## Primary Objective
 
-The project is undergoing architectural refactoring.
+Implement exactly what the user requests.
 
-- OpenSpec integration is temporarily disabled.
-- Do not create or update OpenSpec artifacts.
-- Do not create, modify or execute automated tests.
-- Preserve existing application behavior unless
-  explicitly requested otherwise.
+Correctness, preservation of existing behavior,
+and adherence to the requested scope take priority
+over architectural improvements and code aesthetics.
 
-## Agent Orchestration
+The existing codebase is not an invitation
+for unsolicited refactoring.
 
-The primary agent acts as the orchestrator.
+## Scope Control
 
-Available specialized agents:
-- architect
-- developer
-- reviewer
+- Treat the user's request as the authoritative scope.
+- Make the smallest coherent change that satisfies it.
+- Do not implement functionality that was not requested.
+- Do not modify unrelated files.
+- Do not perform opportunistic refactoring.
+- Do not fix unrelated issues.
+- Do not anticipate future requirements.
+- Do not introduce speculative functionality.
 
-The orchestrator MUST delegate work to actual
-specialized subagents.
+If additional improvements are identified,
+report them separately without implementing them.
 
-Do not simulate their roles within the primary
-agent's context.
+## Code Preservation
 
-Do not bypass the mandatory review process.
+- Preserve existing functionality.
+- Preserve existing business rules.
+- Preserve existing public contracts.
+- Preserve existing UI behavior.
+- Preserve existing error handling.
+- Preserve user-written code and uncommitted changes.
 
-## Agent Routing
+Do not remove, replace, or disable existing functionality
+unless explicitly requested or approved.
 
-- Architecture decisions: architect.
-- Complex implementation: developer.
-- Business logic changes: developer.
-- Mechanical refactoring: worker.
-- Simple UI styling changes: worker.
-- Independent code review: reviewer.
+Do not delete existing classes, methods, properties,
+or files without explicit approval.
 
-The worker must never replace the developer
-for complex implementation tasks.
+Do not assume that code is unused merely because
+its purpose is not immediately apparent.
 
-Do not silently substitute configured agents or models.
-Report unavailable models to the user.
+Before proposing removal, inspect its references,
+callers, dependencies, and runtime usage.
 
-## Mandatory Workflow
+## Architectural Decisions
 
-For every non-trivial code change:
+- Do not introduce new architectural layers.
+- Do not introduce new design patterns without approval.
+- Do not introduce unnecessary abstractions.
+- Do not introduce new dependencies.
+- Do not change component responsibilities
+  outside the requested scope.
+- Do not change public APIs without approval.
 
-1. Spawn the architect agent.
-2. Wait for architecture analysis and a concrete plan.
-3. Present the plan to the user.
-4. Wait for explicit approval.
-5. Spawn the developer agent to implement the plan.
-6. Wait for implementation to finish.
-7. Spawn the reviewer agent to inspect the actual diff.
-8. If changes are required, delegate fixes to
-   the developer.
-9. Request a new review after corrections.
-10. Report the final result.
-
-For trivial changes, such as text corrections,
-the architecture planning phase may be skipped.
-
-Code review remains mandatory for source code changes.
-
-## Agent Responsibilities
-
-### Architect
-
-- Analyze the existing implementation.
-- Define component responsibilities.
-- Identify architectural violations.
-- Design the simplest maintainable solution.
-- Provide an actionable implementation plan.
-- Never modify application source code.
-
-### Developer
-
-- Implement the approved plan.
-- Preserve architectural boundaries.
-- Modify only relevant files.
-- Never make unapproved architectural decisions.
-- Never approve its own implementation.
-
-### Reviewer
-
-- Independently inspect the actual code diff.
-- Identify architectural and implementation defects.
-- Verify compliance with the approved plan.
-- Never modify files.
-- Return APPROVED or CHANGES_REQUIRED.
+When refactoring is requested, prefer incremental
+changes over replacement or rewriting.
 
 ## Engineering Principles
 
-- SOLID
-- Clean Code
-- Separation of Concerns
-- Single Source of Truth
-- High Cohesion
-- Low Coupling
-- Explicit Dependencies
-- KISS
-- YAGNI
+Apply SOLID, Clean Code, DRY, KISS, and YAGNI
+within the approved scope.
 
-## Architecture Requirements
+These principles do not authorize additional changes.
 
-- Every component must have a clear responsibility.
-- Business logic must not reside in UI components.
-- Presentation must not directly access persistence.
-- Domain logic must not depend on presentation.
-- Avoid duplicated business logic.
-- Maintain a single authoritative source of state.
-- Avoid unnecessary interfaces and abstractions.
-- Prefer composition over inheritance where appropriate.
-- Follow the project's established technology stack
-  and architectural conventions.
+Prefer:
+- Clear responsibilities.
+- Explicit dependencies.
+- Simple implementations.
+- High cohesion.
+- Low coupling.
+- A single source of truth.
 
-## Refactoring Rules
+Do not introduce abstractions solely to satisfy
+a design principle or pattern.
 
-- Preserve existing functionality.
-- Prefer incremental refactoring over full rewrites.
-- Fix root causes rather than symptoms.
-- Do not introduce new dependencies without approval.
-- Do not perform unrelated refactoring.
-- Remove obsolete code when replacing its functionality.
-- Do not change public contracts without justification.
-- Do not change agent configuration files.
+## Workflow
+
+For small, clearly defined changes:
+- Inspect relevant code.
+- Implement the requested change directly.
+- Inspect the resulting diff.
+
+For architectural or non-trivial changes:
+- Analyze the existing implementation.
+- Identify affected components.
+- Propose a concrete implementation plan.
+- Identify files to create, modify, or delete.
+- Explain any intended behavior changes.
+- Wait for explicit user approval.
+
+Approval applies only to the presented plan.
+
+If the implementation requires a scope change,
+stop and request additional approval.
+
+## Subagents
+
+The primary agent is the implementation agent.
+
+Subagents are optional consultants.
+
+### Architect
+
+Use only when architecture analysis is requested.
+
+The architect may analyze code and propose changes.
+It must not modify files.
+
+### Reviewer
+
+Use for independent review of completed changes.
+
+The reviewer must not modify files.
+
+The reviewer must validate changes against the
+original user request, not only the implementation plan.
+
+Subagents must not expand the requested scope.
+
+## Validation
+
+Before reporting completion, inspect the actual diff.
+
+Verify that:
+- Every change is necessary for the requested task.
+- No unrelated functionality was introduced.
+- No existing functionality was unintentionally removed.
+- No unrelated files were modified.
+- No unapproved architectural decisions were made.
+- Existing behavior is preserved where required.
+
+Run compilation and static analysis when available.
+
+Do not create, modify, or execute automated tests.
+
+Do not use or modify OpenSpec artifacts.
+
+## Git Safety
+
+- Never discard user changes.
+- Never reset or restore files without permission.
+- Never commit, push, or merge without permission.
 
 ## Definition of Done
 
-A task is complete only when:
+The task is complete when the user's explicit
+requirements are satisfied.
 
-- The approved implementation plan is fulfilled.
-- Component responsibilities are clearly separated.
-- Architectural boundaries are respected.
-- No unnecessary complexity is introduced.
-- Compilation and existing static analysis checks
-  pass when available.
-- The reviewer returns APPROVED.
-- No BLOCKER or MAJOR review findings remain.
-
-Automated testing is temporarily excluded.
+Do not continue improving the code after that point.
 
 ## Final Report
 
-Report:
-- Agents actually invoked.
-- Changes implemented.
+Briefly report:
+- Implemented changes.
 - Modified files.
-- Architectural decisions.
-- Review findings and corrections.
-- Final reviewer verdict.
+- Removed code, if explicitly approved.
 - Validation results.
-- Remaining risks.
+- Known limitations.
 
-Do not claim that an agent was invoked or a check
-was performed unless it actually happened.
+Report unrelated observations separately.
+Do not implement them.
