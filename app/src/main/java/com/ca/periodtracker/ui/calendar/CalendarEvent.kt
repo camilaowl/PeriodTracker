@@ -1,4 +1,4 @@
-package com.ca.periodtracker.feature.calendar.presentation
+package com.ca.periodtracker.ui.calendar
 
 import java.time.LocalDate
 
@@ -9,14 +9,4 @@ sealed interface CalendarEvent {
     data object StartPeriod : CalendarEvent
     data object EndPeriod : CalendarEvent
     data class EditPeriod(val id: Long) : CalendarEvent
-    data class OpenRequestedPeriod(val periodId: Long) : CalendarEvent
-    data class PickField(val start: Boolean) : CalendarEvent
-    data class SelectPickerDate(val date: LocalDate) : CalendarEvent
-    data object ConfirmPicker : CalendarEvent
-    data class SetOngoing(val ongoing: Boolean) : CalendarEvent
-    data object Save : CalendarEvent
-    data object Dismiss : CalendarEvent
-    data object RequestDelete : CalendarEvent
-    data object ConfirmDelete : CalendarEvent
-    data object CancelDelete : CalendarEvent
 }

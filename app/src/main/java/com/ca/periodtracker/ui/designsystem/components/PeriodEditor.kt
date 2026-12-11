@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ca.periodtracker.R
-import com.ca.periodtracker.feature.calendar.presentation.CalendarEvent
+import com.ca.periodtracker.ui.calendar.CalendarEvent
 import com.ca.periodtracker.ui.calendar.CalendarUiState
 import com.ca.periodtracker.ui.designsystem.components.DateSelectionSheet
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
@@ -40,7 +40,7 @@ fun PeriodEditor(state: CalendarUiState, onEvent: (CalendarEvent) -> Unit) {
         DateSelectionSheet(
             title = stringResource(if (picker.isPickingStart) R.string.start_date else R.string.end_date),
             date = picker.date,
-            today = state.today,
+            today = state.currentDate,
             isSaving = false,
             error = null,
             onDateChange = { onEvent(CalendarEvent.SelectPickerDate(it)) },

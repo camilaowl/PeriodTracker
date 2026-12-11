@@ -1,7 +1,6 @@
 package com.ca.periodtracker.ui.designsystem.components.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,16 +8,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +50,8 @@ fun Calendar(
     locale: Locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT,
 ) {
     val monthFormat = remember(locale) { DateTimeFormatter.ofPattern("LLLL yyyy", locale) }
+    var selectedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val selectedDayBackground = Theme.colors.onSurface.copy(alpha = 0.24f)
 
     val firstWeekday = WeekFields.of(locale).firstDayOfWeek
     val leadingBlanks = (month.atDay(1).dayOfWeek.value - firstWeekday.value + 7) % 7
@@ -102,6 +106,7 @@ fun Calendar(
                     if (dayOfMonth in 1..daysInMonth) {
                         val date = month.atDay(dayOfMonth)
                         val dayStyle = dayStyles[date] ?: CalendarDayStyle.None
+                        val selected = date == selectedDate
 
                         CalendarDay(
                             weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
@@ -111,7 +116,11 @@ fun Calendar(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .clip(Theme.shapes.small)
-                                .clickable(role = Role.Button) { onDayClick(date) }
+                                .background(if (selected) selectedDayBackground else Color.Transparent)
+                                .selectable(selected = selected, role = Role.Button) {
+                                    selectedDate = date
+                                    onDayClick(date)
+                                },
                         )
                     } else {
                         Spacer(Modifier.weight(1f))
