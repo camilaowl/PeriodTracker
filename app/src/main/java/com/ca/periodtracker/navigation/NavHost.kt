@@ -25,9 +25,7 @@ internal fun AppNavHost(controller: NavHostController, modifier: Modifier = Modi
             HomeScreen()
         }
         composable<MainRoute.Calendar> { entry ->
-            CalendarScreen(
-                navigationState = entry.savedStateHandle,
-            )
+            CalendarScreen()
         }
         composable<MainRoute.Stats> {
             StatsScreen()

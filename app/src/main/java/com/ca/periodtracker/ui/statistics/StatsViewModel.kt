@@ -6,9 +6,6 @@ import com.ca.periodtracker.core.domain.*
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.model.Period
 import com.ca.domain.utils.CycleCalculator
-import com.ca.periodtracker.feature.stats.presentation.StatsEffect
-import com.ca.periodtracker.feature.stats.presentation.StatsEvent
-import com.ca.periodtracker.feature.stats.presentation.StatsUiState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*

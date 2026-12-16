@@ -1,10 +1,8 @@
-package com.ca.periodtracker.feature.stats.presentation
+package com.ca.periodtracker.ui.statistics
 
 import com.ca.domain.model.CycleStatistics
 
 data class StatsUiState(
     val statistics: CycleStatistics = CycleStatistics(),
-    val currentCycleDay: Long? = null,
-    val loading: Boolean = true,
-    val loadFailed: Boolean = false,
+    val currentCycleDay: Long? = null
 )

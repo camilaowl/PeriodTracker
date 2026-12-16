@@ -28,7 +28,7 @@ class CalendarViewModel(
     private val dateSource: CurrentDateSource,
     private val saved: SavedStateHandle
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(CalendarUiState())
+    private val mutableState = MutableStateFlow(CalendarUiState(currentDate = dateSource.today.value))
     val state = mutableState
         .onStart { loadData() }
         .stateIn(viewModelScope, SharingStarted.Lazily, CalendarUiState())

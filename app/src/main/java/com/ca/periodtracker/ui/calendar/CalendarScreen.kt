@@ -1,6 +1,7 @@
 package com.ca.periodtracker.ui.calendar
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,8 +13,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ca.periodtracker.R
 import com.ca.periodtracker.navigation.LocalNavigator
+import com.ca.periodtracker.ui.designsystem.components.calendar.Calendar
+import com.ca.periodtracker.ui.designsystem.components.calendar.CalendarDayStyle
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
 import org.koin.compose.viewmodel.koinViewModel
+import java.time.LocalDate
 
 @Composable
 internal fun CalendarScreen(
@@ -47,5 +51,15 @@ fun CalendarContent(
     state: CalendarUiState,
     onEvent: (CalendarEvent) -> Unit,
 ) {
+    Column() {
+        Calendar(
+            month = state.selectedMonth,
+            dayStyles = mapOf<LocalDate, CalendarDayStyle>(),
+            onMonthChange = {},
+            onDayClick = { date ->
+                onEvent(CalendarEvent.SelectDate(date))
+            },
 
+        )
+    }
 }
