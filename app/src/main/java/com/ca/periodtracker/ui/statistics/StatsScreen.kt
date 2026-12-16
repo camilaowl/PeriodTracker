@@ -1,10 +1,21 @@
 package com.ca.periodtracker.feature.stats.presentation
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -13,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.ca.domain.model.Cycle
 import com.ca.periodtracker.R
 import com.ca.periodtracker.navigation.LocalNavigator
 import com.ca.periodtracker.ui.designsystem.components.LoadingOrError
@@ -34,7 +46,11 @@ fun StatsScreen() {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(model, navigator, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            model.effects.collect { effect -> when (effect) { is StatsEffect.OpenCalendar -> navigator.editPeriod(effect.periodId) } }
+            model.effects.collect { effect ->
+                when (effect) {
+                    is StatsEffect.OpenCalendar -> navigator.editPeriod(effect.periodId)
+                }
+            }
         }
     }
     Scaffold(
@@ -65,8 +81,9 @@ fun StatsContent(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        LoadingOrError(state.loading, state.loadFailed) { onEvent(StatsEvent.Retry) }
-        if (!state.loading && !state.loadFailed) {
+        if (state.periodHistoryFailed) {
+            LoadingOrError(loading = false, failed = true) { onEvent(StatsEvent.Retry) }
+        } else {
             SummaryCard(
                 stringResource(R.string.average_cycle),
                 statistics.averageCycleLengthDays?.toLong(),
@@ -90,7 +107,7 @@ fun StatsContent(
                 }
             }
             if (statistics.currentCycle == null) Notice(stringResource(R.string.statistics_empty))
-            statistics.currentCycle?.let { period ->
+            if (statistics.currentCycle != null) {
                 Text(
                     stringResource(R.string.current_cycle),
                     style = MaterialTheme.typography.titleLarge
@@ -101,30 +118,36 @@ fun StatsContent(
                 style = MaterialTheme.typography.titleLarge
             )
             statistics.completedCycles.asReversed().forEach { cycle ->
-                Card(
+                CycleHistoryCard(
+                    cycle = cycle,
                     onClick = { onEvent(StatsEvent.OpenCycle(cycle.period.id)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            stringResource(
-                                R.string.cycle_dates,
-                                formatDate(cycle.period.startDate),
-                                formatDate(cycle.endDate)
-                            ), style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(countText(R.plurals.cycle_length_value, cycle.lengthDays.toLong()))
-                        Text(
-                            stringResource(R.string.open_in_calendar),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun CycleHistoryCard(cycle: Cycle, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(
+                    R.string.cycle_dates,
+                    formatDate(cycle.period.startDate),
+                    formatDate(cycle.endDate),
+                ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(countText(R.plurals.cycle_length_value, cycle.lengthDays.toLong()))
+            Text(
+                stringResource(R.string.open_in_calendar),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
