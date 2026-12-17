@@ -78,6 +78,10 @@
     <string name="selected_date">Selected date</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
+    <string name="calendar_legend_period">Period</string>
+    <string name="calendar_legend_predicted">Predicted</string>
+    <string name="calendar_legend_fertile_window">Fertile window</string>
+    <string name="calendar_legend_ovulation">Ovulation</string>
     <string name="calendar_legend">Calendar legend</string>
     <string name="no_recorded_cycle">No recorded cycle for this date</string>
     <string name="record_period_start">Record period start</string>

@@ -33,14 +33,11 @@ fun CalendarDay(
     dayStyle: CalendarDayStyle,
     modifier: Modifier = Modifier
 ) {
-    val dayModifier = when(dayStyle) {
-        CalendarDayStyle.RecordedPeriod -> Modifier.background(Theme.colors.recorded, CircleShape)
-        CalendarDayStyle.EstimatedPeriod ->
-            Modifier.background(Theme.colors.recorded.copy(alpha = 0.5f), CircleShape)
-        CalendarDayStyle.FertileWindow -> Modifier.background(Theme.colors.fertileWindow, CircleShape)
-        CalendarDayStyle.Ovulation -> Modifier.background(Theme.colors.ovulation, CircleShape)
-        CalendarDayStyle.PredictedPeriod -> Modifier.predictedPeriodOutline(Theme.colors.predicted)
+    val markerColor = dayStyle.markerColor()
+    val dayModifier = when (dayStyle) {
+        CalendarDayStyle.PredictedPeriod -> Modifier.predictedPeriodOutline(markerColor)
         CalendarDayStyle.None -> Modifier
+        else -> Modifier.background(markerColor, CircleShape)
     }
 
     Column(
@@ -76,7 +73,20 @@ fun CalendarDay(
     }
 }
 
-private fun Modifier.predictedPeriodOutline(color: Color): Modifier = drawWithCache {
+@Composable
+internal fun CalendarDayStyle.markerColor(): Color {
+    val colors = Theme.colors
+    return when (this) {
+        CalendarDayStyle.RecordedPeriod -> colors.recorded
+        CalendarDayStyle.EstimatedPeriod -> colors.recorded.copy(alpha = 0.5f)
+        CalendarDayStyle.PredictedPeriod -> colors.predicted
+        CalendarDayStyle.FertileWindow -> colors.fertileWindow
+        CalendarDayStyle.Ovulation -> colors.ovulation
+        CalendarDayStyle.None -> Color.Transparent
+    }
+}
+
+internal fun Modifier.predictedPeriodOutline(color: Color): Modifier = drawWithCache {
     val strokeWidth = 1.dp.toPx()
     val inset = strokeWidth / 2
     val stroke = Stroke(

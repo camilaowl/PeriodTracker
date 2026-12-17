@@ -1,14 +1,22 @@
 package com.ca.periodtracker.ui.designsystem.components.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +33,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ca.periodtracker.R
@@ -34,6 +44,7 @@ import com.ca.periodtracker.ui.designsystem.theme.Theme
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -50,7 +61,11 @@ fun Calendar(
     selectedDate: LocalDate? = null,
 ) {
     val monthFormat = remember(locale) { DateTimeFormatter.ofPattern("LLLL yyyy", locale) }
-    val selectedDayBackground = Theme.colors.onSurface.copy(alpha = 0.24f)
+    val dateFormat = remember(locale) {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
+    }
+    val spacing = Theme.spacing
+    val colors = Theme.colors
 
     val firstWeekday = WeekFields.of(locale).firstDayOfWeek
     val leadingBlanks = (month.atDay(1).dayOfWeek.value - firstWeekday.value + 7) % 7
@@ -60,40 +75,59 @@ fun Calendar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Theme.colors.surfaceVariant, Theme.shapes.twoWeekCalendar)
-            .padding(
-                horizontal = Theme.spacing.large,
-                vertical = Theme.spacing.small + Theme.spacing.extraSmall,
-            ),
-        verticalArrangement = Arrangement.spacedBy(Theme.spacing.small),
+            .background(colors.surface)
+            .padding(horizontal = spacing.large, vertical = spacing.medium),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val previousMonth = stringResource(R.string.previous_month)
-            TextButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
+            TextButton(
+                onClick = { onMonthChange(month.minusMonths(1)) },
+                modifier = Modifier.size(48.dp),
+                contentPadding = PaddingValues(0.dp),
+            ) {
                 Text(
                     text = "‹",
                     modifier = Modifier.clearAndSetSemantics { contentDescription = previousMonth },
-                    color = Theme.colors.onSurfaceVariant,
-                    style = Theme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    style = Theme.typography.headlineSmall,
                 )
             }
             Text(
                 text = month.format(monthFormat),
                 modifier = Modifier.weight(1f),
-                color = Theme.colors.onSurfaceVariant,
+                color = colors.onSurface,
                 style = Theme.typography.titleLarge,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             )
             val nextMonth = stringResource(R.string.next_month)
-            TextButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
+            TextButton(
+                onClick = { onMonthChange(month.plusMonths(1)) },
+                modifier = Modifier.size(48.dp),
+                contentPadding = PaddingValues(0.dp),
+            ) {
                 Text(
                     text = "›",
                     modifier = Modifier.clearAndSetSemantics { contentDescription = nextMonth },
-                    color = Theme.colors.onSurfaceVariant,
-                    style = Theme.typography.headlineMedium,
+                    color = colors.onSurface,
+                    style = Theme.typography.headlineSmall,
+                )
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(vertical = spacing.small)) {
+            repeat(7) { offset ->
+                Text(
+                    text = firstWeekday.plus(offset.toLong()).getDisplayName(TextStyle.SHORT, locale),
+                    modifier = Modifier.weight(1f),
+                    color = colors.onSurface,
+                    style = Theme.typography.labelSmall,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -107,15 +141,15 @@ fun Calendar(
                         val dayStyle = dayStyles[date] ?: CalendarDayStyle.None
                         val selected = date == selectedDate
 
-                        CalendarDay(
-                            weekday = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
+                        MonthCalendarDay(
                             day = date.dayOfMonth,
+                            dateLabel = date.format(dateFormat),
                             dayStyle = dayStyle,
+                            selected = selected,
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(Theme.shapes.small)
-                                .background(if (selected) selectedDayBackground else Color.Transparent)
+                                .heightIn(min = 54.dp)
+                                .clip(CircleShape)
                                 .selectable(selected = selected, role = Role.Button) {
                                     onDayClick(date)
                                 },
@@ -126,27 +160,120 @@ fun Calendar(
                 }
             }
         }
+
+        CalendarLegend(Modifier.padding(top = spacing.small))
     }
 }
 
-@Preview(name = "Month calendar", widthDp = 422, locale = "en")
+@Composable
+private fun MonthCalendarDay(
+    day: Int,
+    dateLabel: String,
+    dayStyle: CalendarDayStyle,
+    selected: Boolean,
+    modifier: Modifier,
+) {
+    val colors = Theme.colors
+    val markerColor = dayStyle.markerColor()
+    val fill = when {
+        dayStyle == CalendarDayStyle.PredictedPeriod -> markerColor.copy(alpha = 0.4f)
+        dayStyle == CalendarDayStyle.None && selected -> colors.surfaceVariant.copy(alpha = 0.24f)
+        else -> markerColor
+    }
+    val textColor = when (dayStyle) {
+        CalendarDayStyle.RecordedPeriod -> colors.onRecorded
+        CalendarDayStyle.PredictedPeriod -> colors.onPredicted
+        CalendarDayStyle.FertileWindow -> colors.onSecondary
+        else -> colors.onSurface
+    }
+    val selectionOutline = if (selected && dayStyle != CalendarDayStyle.None) {
+        Modifier.border(1.dp, colors.onSurface, CircleShape)
+    } else {
+        Modifier
+    }
+    val predictedOutline = if (dayStyle == CalendarDayStyle.PredictedPeriod) {
+        Modifier.predictedPeriodOutline(markerColor)
+    } else {
+        Modifier
+    }
+
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 40.dp)
+                .aspectRatio(1f)
+                .then(selectionOutline)
+                .padding(2.dp)
+                .background(fill, CircleShape)
+                .then(predictedOutline),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = day.toString(),
+                modifier = Modifier.clearAndSetSemantics { contentDescription = dateLabel },
+                color = textColor,
+                style = Theme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalendarLegend(modifier: Modifier) {
+    val spacing = Theme.spacing
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(
+            spacing.small + spacing.extraSmall,
+            Alignment.CenterHorizontally,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+    ) {
+        CalendarLegendItem(CalendarDayStyle.RecordedPeriod, stringResource(R.string.calendar_legend_period))
+        CalendarLegendItem(CalendarDayStyle.PredictedPeriod, stringResource(R.string.calendar_legend_predicted))
+        CalendarLegendItem(CalendarDayStyle.FertileWindow, stringResource(R.string.calendar_legend_fertile_window))
+        CalendarLegendItem(CalendarDayStyle.Ovulation, stringResource(R.string.calendar_legend_ovulation))
+    }
+}
+
+@Composable
+private fun CalendarLegendItem(dayStyle: CalendarDayStyle, label: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Theme.spacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).background(dayStyle.markerColor(), CircleShape))
+        Text(
+            text = label,
+            color = Theme.colors.onSurface,
+            style = Theme.typography.labelSmall,
+        )
+    }
+}
+
+@Preview(name = "Month calendar", widthDp = 390, locale = "en-rGB")
 @Composable
 private fun CalendarPreview() {
-    val sampleMonth = YearMonth.of(2026, 6)
+    val sampleMonth = YearMonth.of(2026, 12)
     var month by remember { mutableStateOf(sampleMonth) }
-    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
+    var selectedDate by remember { mutableStateOf(sampleMonth.atDay(15)) }
+    val dayStyles = remember(sampleMonth) {
+        buildMap {
+            (2..10).forEach { put(sampleMonth.atDay(it), CalendarDayStyle.RecordedPeriod) }
+            listOf(18, 19, 20, 21, 22).forEach { put(sampleMonth.atDay(it), CalendarDayStyle.FertileWindow) }
+            put(sampleMonth.atDay(24), CalendarDayStyle.Ovulation)
+            (28..31).forEach { put(sampleMonth.atDay(it), CalendarDayStyle.PredictedPeriod) }
+        }
+    }
     EveTheme {
         Calendar(
             month = month,
-            dayStyles = mapOf(
-                sampleMonth.atDay(2) to CalendarDayStyle.RecordedPeriod,
-                sampleMonth.atDay(3) to CalendarDayStyle.EstimatedPeriod,
-                sampleMonth.atDay(13) to CalendarDayStyle.FertileWindow,
-                sampleMonth.atDay(14) to CalendarDayStyle.Ovulation,
-                sampleMonth.atDay(29) to CalendarDayStyle.PredictedPeriod,
-            ),
+            dayStyles = dayStyles,
             onMonthChange = { month = it },
             onDayClick = { selectedDate = it },
+            locale = Locale.UK,
             selectedDate = selectedDate,
         )
     }
