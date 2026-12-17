@@ -15,6 +15,8 @@
     <string name="local_only_notice">Stored only on this device. Uninstalling or clearing app data permanently deletes your history.</string>
     <string name="add_period">Add period</string>
     <string name="edit_period">Edit period</string>
+    <string name="edit_start_date">Edit start date</string>
+    <string name="edit_end_date">Edit end date</string>
     <string name="start_date">Start date</string>
     <string name="end_date">End date</string>
     <string name="ongoing_period">Ongoing period</string>
