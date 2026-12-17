@@ -2,11 +2,14 @@ package com.ca.periodtracker.ui.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ca.domain.model.CurrentCycle
+import com.ca.domain.model.CyclePhase
 import com.ca.domain.model.Period
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.repository.InvalidPeriodRecordException
 import com.ca.domain.repository.PeriodRecordNotFoundException
 import com.ca.domain.repository.SettingsRepository
+import com.ca.domain.utils.CycleCalculator
 import com.ca.periodtracker.core.domain.CurrentDateSource
 import com.ca.periodtracker.core.domain.PeriodRecordValidator
 import kotlinx.coroutines.CancellationException
@@ -27,16 +30,42 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+internal data class SelectedCalendarCycle(val date: LocalDate, val cycle: CurrentCycle)
+
 class CalendarViewModel(
     private val calendarRepository: CalendarRepository,
     private val settings: SettingsRepository,
     private val dateSource: CurrentDateSource,
 ) : ViewModel() {
+    init {
+        dateSource.refresh()
+    }
+
     private val mutableState = MutableStateFlow(CalendarUiState(currentDate = dateSource.today.value))
     private val effectChannel = Channel<CalendarEffect>(Channel.CONFLATED)
     internal val effects = effectChannel.receiveAsFlow()
 
     private val validator = PeriodRecordValidator { dateSource.today.value }
+    private val calculator = CycleCalculator()
+
+    internal val selectedCycle = combine(
+        mutableState.map { it.selectedDate }.distinctUntilChanged(),
+        dateSource.today,
+        calendarRepository.observePeriods(),
+        settings.userPreferencies(),
+    ) { date, today, periods, preferences ->
+        if (date == null) return@combine null
+        val cycle = calculator.calculate(periods, preferences, date).currentCycle ?: return@combine null
+        val cycleOnDate = if (date.isAfter(today) && cycle.period.isOngoing) {
+            cycle.copy(phase = CyclePhase.UNKNOWN)
+        } else {
+            cycle
+        }
+        SelectedCalendarCycle(date, cycleOnDate)
+    }
+        .map { Result.success(it) }
+        .catch { emit(Result.failure(it)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<CalendarUiState> = mutableState
@@ -94,6 +123,7 @@ class CalendarViewModel(
                 val lastRecordedDay = period.endDate ?: dateSource.today.value
                 val days = CalendarPeriodDaysEditState(period.startDate..lastRecordedDay)
                 mutableState.update { it.copy(periodEdit = CalendarPeriodEditState(period, daysEditor = days)) }
+                effectChannel.trySend(CalendarEffect.ShowPeriodEdit(period.id))
             }
             is CalendarEvent.RemovePeriod -> removePeriod(event.id)
             is CalendarEvent.TogglePeriodDay -> updatePeriodDaysEditor { editor ->

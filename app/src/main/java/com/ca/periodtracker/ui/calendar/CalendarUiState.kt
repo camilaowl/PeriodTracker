@@ -11,7 +11,7 @@ data class CalendarUiState(
     val history: List<Period> = emptyList(),
     val currentDate: LocalDate = LocalDate.now(),
     val selectedMonth: YearMonth = YearMonth.from(currentDate),
-    val selectedDate: LocalDate? = null,
+    val selectedDate: LocalDate? = currentDate,
     val calendarDays: List<CalendarDayInfo> = emptyList(),
     val calendarDaysFailed: Boolean = false,
     val periodEdit: CalendarPeriodEditState? = null,

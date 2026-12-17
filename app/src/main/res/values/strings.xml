@@ -93,6 +93,8 @@
     <string name="calendar_legend_fertile_window">Fertile window</string>
     <string name="calendar_legend_ovulation">Ovulation</string>
     <string name="calendar_legend">Calendar legend</string>
+    <string name="calendar_no_day_details">No cycle details for this date.</string>
+    <string name="calendar_cycle_phase_unknown">Cycle phase unknown</string>
     <string name="no_recorded_cycle">No recorded cycle for this date</string>
     <string name="record_period_start">Record period start</string>
     <string name="record_period_end">Record period end</string>

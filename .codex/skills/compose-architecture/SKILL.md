@@ -21,6 +21,8 @@ Apply the [working agreement](../compose/SKILL.md#working-agreement) and [verifi
 
 Use domain values directly when they describe what the UI needs. Derive presentation values where formatting, multiple inputs or visibility rules require it. Keep resources, composables, navigation objects and Android contexts out of ViewModels. Preserve semantic dates and errors until display.
 
+Read the [MVI contract](references/mvi-contract.md) when defining events, deciding whether an interaction needs an effect, or wiring the Screen collector.
+
 ## Generate the ViewModel
 
 1. Extend `androidx.lifecycle.ViewModel()` directly. Use constructor injection and `viewModelScope`. Do not introduce a custom superclass, generic state container, dispatcher for events or coroutine wrapper.
