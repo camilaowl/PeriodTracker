@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +47,9 @@ fun Calendar(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     locale: Locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT,
+    selectedDate: LocalDate? = null,
 ) {
     val monthFormat = remember(locale) { DateTimeFormatter.ofPattern("LLLL yyyy", locale) }
-    var selectedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val selectedDayBackground = Theme.colors.onSurface.copy(alpha = 0.24f)
 
     val firstWeekday = WeekFields.of(locale).firstDayOfWeek
@@ -118,7 +117,6 @@ fun Calendar(
                                 .clip(Theme.shapes.small)
                                 .background(if (selected) selectedDayBackground else Color.Transparent)
                                 .selectable(selected = selected, role = Role.Button) {
-                                    selectedDate = date
                                     onDayClick(date)
                                 },
                         )
@@ -136,6 +134,7 @@ fun Calendar(
 private fun CalendarPreview() {
     val sampleMonth = YearMonth.of(2026, 6)
     var month by remember { mutableStateOf(sampleMonth) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
     EveTheme {
         Calendar(
             month = month,
@@ -147,7 +146,8 @@ private fun CalendarPreview() {
                 sampleMonth.atDay(29) to CalendarDayStyle.PredictedPeriod,
             ),
             onMonthChange = { month = it },
-            onDayClick = {},
+            onDayClick = { selectedDate = it },
+            selectedDate = selectedDate,
         )
     }
 }

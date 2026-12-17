@@ -8,21 +8,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ca.periodtracker.R
 import com.ca.periodtracker.navigation.LocalNavigator
+import com.ca.periodtracker.ui.designsystem.components.Notice
 import com.ca.periodtracker.ui.designsystem.components.calendar.Calendar
-import com.ca.periodtracker.ui.designsystem.components.calendar.CalendarDayStyle
+import com.ca.periodtracker.ui.designsystem.components.calendar.toDayStyle
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
 import org.koin.compose.viewmodel.koinViewModel
-import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @Composable
-internal fun CalendarScreen(
-
-) {
+internal fun CalendarScreen() {
     val viewModel: CalendarViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
@@ -51,15 +51,23 @@ fun CalendarContent(
     state: CalendarUiState,
     onEvent: (CalendarEvent) -> Unit,
 ) {
-    Column() {
+    val dayStyles = remember(state.calendarDays) {
+        state.calendarDays.associate { it.date to it.toDayStyle() }
+    }
+
+    Column {
         Calendar(
             month = state.selectedMonth,
-            dayStyles = mapOf<LocalDate, CalendarDayStyle>(),
-            onMonthChange = {},
-            onDayClick = { date ->
-                onEvent(CalendarEvent.SelectDate(date))
+            dayStyles = dayStyles,
+            onMonthChange = { month ->
+                val offset = ChronoUnit.MONTHS.between(state.selectedMonth, month)
+                onEvent(CalendarEvent.ChangeMonth(offset))
             },
-
+            onDayClick = { date -> onEvent(CalendarEvent.SelectDate(date)) },
+            selectedDate = state.selectedDate,
         )
+        if (state.calendarDaysFailed) {
+            Notice(stringResource(R.string.load_failed))
+        }
     }
 }
