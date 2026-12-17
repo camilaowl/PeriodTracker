@@ -23,6 +23,7 @@ internal fun AppBottomSheet(
     modifier: Modifier = Modifier,
     dismissEnabled: Boolean = true,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
+    dragHandle: @Composable () -> Unit = { BottomSheetDefaults.DragHandle() },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val canDismiss by rememberUpdatedState(dismissEnabled)
@@ -47,6 +48,7 @@ internal fun AppBottomSheet(
         sheetState = sheetState,
         sheetGesturesEnabled = dismissEnabled,
         containerColor = containerColor,
+        dragHandle = dragHandle,
         properties = ModalBottomSheetProperties(
             shouldDismissOnBackPress = dismissEnabled,
             shouldDismissOnClickOutside = dismissEnabled,

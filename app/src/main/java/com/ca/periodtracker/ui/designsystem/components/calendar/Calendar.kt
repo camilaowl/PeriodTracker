@@ -59,6 +59,8 @@ fun Calendar(
     modifier: Modifier = Modifier,
     locale: Locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT,
     selectedDate: LocalDate? = null,
+    selectedDays: Set<LocalDate> = emptySet(),
+    enabledDays: Set<LocalDate>? = null,
 ) {
     val monthFormat = remember(locale) { DateTimeFormatter.ofPattern("LLLL yyyy", locale) }
     val dateFormat = remember(locale) {
@@ -139,7 +141,7 @@ fun Calendar(
                     if (dayOfMonth in 1..daysInMonth) {
                         val date = month.atDay(dayOfMonth)
                         val dayStyle = dayStyles[date] ?: CalendarDayStyle.None
-                        val selected = date == selectedDate
+                        val selected = date == selectedDate || date in selectedDays
 
                         MonthCalendarDay(
                             day = date.dayOfMonth,
@@ -150,7 +152,11 @@ fun Calendar(
                                 .weight(1f)
                                 .heightIn(min = 54.dp)
                                 .clip(CircleShape)
-                                .selectable(selected = selected, role = Role.Button) {
+                                .selectable(
+                                    selected = selected,
+                                    enabled = enabledDays == null || date in enabledDays,
+                                    role = Role.Button,
+                                ) {
                                     onDayClick(date)
                                 },
                         )

@@ -1,7 +1,9 @@
 package com.ca.periodtracker.ui.calendar
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,16 +15,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,11 +44,14 @@ import com.ca.domain.model.Period
 import com.ca.periodtracker.R
 import com.ca.periodtracker.ui.designsystem.components.AppBottomSheet
 import com.ca.periodtracker.ui.designsystem.components.DateSelectionContent
+import com.ca.periodtracker.ui.designsystem.components.calendar.Calendar
+import com.ca.periodtracker.ui.designsystem.components.calendar.CalendarDayStyle
 import com.ca.periodtracker.ui.designsystem.theme.EveTheme
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.designsystem.utils.resourceId
 import java.time.LocalDate
+import java.time.YearMonth
 
 @Composable
 internal fun CalendarPeriodEditSheet(
@@ -52,7 +63,7 @@ internal fun CalendarPeriodEditSheet(
     val editor = state.dateEditor
     AppBottomSheet(
         onDismissRequest = { onEvent(CalendarEvent.DismissPeriodEdit) },
-        dismissEnabled = editor?.isSaving != true,
+        dismissEnabled = editor?.isSaving != true && state.daysEditor?.isSaving != true,
         containerColor = Theme.colors.surface,
     ) {
         CalendarPeriodEditSheetContent(
@@ -72,26 +83,30 @@ private fun CalendarPeriodEditSheetContent(
     onEvent: (CalendarEvent) -> Unit,
 ) {
     val editor = state.dateEditor
+    val daysEditor = state.daysEditor
+    var month by rememberSaveable(selectedDate) { mutableStateOf(YearMonth.from(selectedDate)) }
     if (editor == null) {
         PeriodEditOptions(
-            period = state.period,
             selectedDate = selectedDate,
-            onOptionClick = { onEvent(CalendarEvent.EditPeriodDate(it)) },
+            closeEnabled = daysEditor?.isSaving != true,
             onClose = { onEvent(CalendarEvent.DismissPeriodEdit) },
-        )
-    } else {
-        val errorResource = when (val error = editor.error) {
-            is CalendarPeriodEditError.InvalidDate -> error.validationError.resourceId()
-            CalendarPeriodEditError.RecordUnavailable -> R.string.record_unavailable
-            CalendarPeriodEditError.SaveFailed -> R.string.operation_failed
-            null -> null
+        ) {
+            if (daysEditor != null) {
+                PeriodDaysCalendar(
+                    state = daysEditor,
+                    month = month,
+                    onMonthChange = { month = it },
+                    onEvent = onEvent,
+                )
+            }
         }
+    } else {
         DateSelectionContent(
             title = stringResource(editor.field.titleResource),
             date = editor.date,
             today = today,
             isSaving = editor.isSaving,
-            error = errorResource?.let { stringResource(it) },
+            error = editor.error?.messageResource?.let { stringResource(it) },
             confirmLabel = stringResource(R.string.save),
             onDateChange = { onEvent(CalendarEvent.ChangePeriodEditDate(it)) },
             onConfirm = { onEvent(CalendarEvent.SavePeriodEditDate(it)) },
@@ -101,11 +116,82 @@ private fun CalendarPeriodEditSheetContent(
 }
 
 @Composable
+private fun PeriodDaysCalendar(
+    state: CalendarPeriodDaysEditState,
+    month: YearMonth,
+    onMonthChange: (YearMonth) -> Unit,
+    onEvent: (CalendarEvent) -> Unit,
+) {
+    val recordedDays = remember(month, state.recordedDays) {
+        (1..month.lengthOfMonth())
+            .map(month::atDay)
+            .filter { it in state.recordedDays }
+            .toSet()
+    }
+    val selectedDays = remember(recordedDays, state.deselectedDays) {
+        recordedDays - state.deselectedDays
+    }
+    val dayStyles = remember(selectedDays) {
+        selectedDays.associateWith { CalendarDayStyle.RecordedPeriod }
+    }
+    val hasChanges = state.deselectedDays.isNotEmpty()
+    val canSave = remember(state.recordedDays, state.deselectedDays) { state.selectedRange != null }
+    val spacing = Theme.spacing
+
+    Calendar(
+        month = month,
+        dayStyles = dayStyles,
+        onMonthChange = onMonthChange,
+        onDayClick = { onEvent(CalendarEvent.TogglePeriodDay(it)) },
+        selectedDays = selectedDays,
+        enabledDays = if (state.isSaving) emptySet() else recordedDays,
+    )
+    val errorResource = if (hasChanges && !canSave) {
+        R.string.period_days_selection_error
+    } else {
+        state.error?.messageResource
+    }
+    if (errorResource != null) {
+        Text(
+            text = stringResource(errorResource),
+            modifier = Modifier.padding(horizontal = spacing.large),
+            color = MaterialTheme.colorScheme.error,
+            style = Theme.typography.bodyMedium,
+        )
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.large, vertical = spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        OutlinedButton(
+            onClick = { onEvent(CalendarEvent.DismissPeriodEdit) },
+            enabled = !state.isSaving,
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = stringResource(R.string.cancel),
+            )
+        }
+        Button(
+            onClick = { onEvent(CalendarEvent.SavePeriodDays) },
+            enabled = hasChanges && canSave && !state.isSaving,
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = stringResource(R.string.save),
+            )
+        }
+    }
+}
+
+@Composable
 private fun PeriodEditOptions(
-    period: Period,
     selectedDate: LocalDate,
-    onOptionClick: (CalendarPeriodDateField) -> Unit,
+    closeEnabled: Boolean,
     onClose: () -> Unit,
+    calendar: @Composable () -> Unit,
 ) {
     val spacing = Theme.spacing
     val colors = Theme.colors
@@ -113,12 +199,12 @@ private fun PeriodEditOptions(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(start = spacing.medium, end = spacing.medium, bottom = spacing.large),
+            .padding(bottom = spacing.large),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = spacing.small, bottom = spacing.medium),
+                .padding(start = spacing.medium + spacing.small, end = spacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -138,6 +224,7 @@ private fun PeriodEditOptions(
             }
             IconButton(
                 onClick = onClose,
+                enabled = closeEnabled,
             ) {
                 Box(
                     modifier = Modifier
@@ -154,31 +241,31 @@ private fun PeriodEditOptions(
                 }
             }
         }
-        PeriodDateOption(
-            field = CalendarPeriodDateField.Start,
-            value = formatDate(period.startDate),
-            onClick = { onOptionClick(CalendarPeriodDateField.Start) },
-        )
-        HorizontalDivider(
-            color = colors.surfaceContainer,
-        )
-        PeriodDateOption(
-            field = CalendarPeriodDateField.End,
-            value = period.endDate?.let { formatDate(it) } ?: stringResource(R.string.ongoing_period),
-            onClick = { onOptionClick(CalendarPeriodDateField.End) },
-        )
+        calendar()
     }
 }
 
 @Composable
-private fun PeriodDateOption(
-    field: CalendarPeriodDateField,
-    value: String,
+internal fun CalendarEditRow(
+    title: String,
+    value: String?,
+    @DrawableRes icon: Int,
+    enabled: Boolean,
+    destructive: Boolean = false,
+    showChevron: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = Theme.colors
+    val disabledColor = colors.onSurface.copy(alpha = Theme.alphas.disabled)
+    val iconColor = if (destructive) MaterialTheme.colorScheme.error else colors.primary
+    val titleColor = when {
+        !enabled -> disabledColor
+        destructive -> iconColor
+        else -> colors.onSurface
+    }
     ListItem(
         modifier = Modifier.clickable(
+            enabled = enabled,
             role = Role.Button,
             onClick = onClick,
         ),
@@ -187,36 +274,47 @@ private fun PeriodDateOption(
         ),
         leadingContent = {
             Icon(
-                painter = painterResource(R.drawable.ic_calendar_outline),
+                painter = painterResource(icon),
                 contentDescription = null,
-                tint = colors.primary,
+                tint = if (enabled) iconColor else disabledColor,
             )
         },
         headlineContent = {
             Text(
-                text = stringResource(field.titleResource),
-                style = Theme.typography.titleMedium,
+                text = title,
+                style = Theme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
+                color = titleColor,
             )
         },
-        supportingContent = {
-            Text(
-                text = value,
-                style = Theme.typography.bodyMedium,
-                color = colors.onSurface.copy(alpha = Theme.alphas.subdued),
-            )
+        supportingContent = value?.let {
+            {
+                Text(
+                    text = it,
+                    style = Theme.typography.bodySmall,
+                    color = colors.onSurface.copy(alpha = Theme.alphas.subdued),
+                )
+            }
         },
-        trailingContent = {
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = colors.onSurface.copy(alpha = Theme.alphas.disabled),
-            )
-        },
+        trailingContent = if (showChevron) {
+            {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = disabledColor,
+                )
+            }
+        } else null,
     )
 }
+
+internal val CalendarPeriodEditError.messageResource: Int
+    get() = when (this) {
+        is CalendarPeriodEditError.InvalidDate -> validationError.resourceId()
+        CalendarPeriodEditError.RecordUnavailable -> R.string.record_unavailable
+        CalendarPeriodEditError.SaveFailed -> R.string.operation_failed
+    }
 
 private val CalendarPeriodDateField.titleResource: Int
     get() = when (this) {
@@ -284,7 +382,13 @@ private fun PeriodEditSheetPreview(field: CalendarPeriodDateField?) {
                 ) {
                     BottomSheetDefaults.DragHandle()
                     CalendarPeriodEditSheetContent(
-                        state = CalendarPeriodEditState(period = period, dateEditor = editor),
+                        state = CalendarPeriodEditState(
+                            period = period,
+                            dateEditor = editor,
+                            daysEditor = CalendarPeriodDaysEditState(
+                                recordedDays = period.startDate..requireNotNull(period.endDate),
+                            ),
+                        ),
                         selectedDate = period.startDate,
                         today = LocalDate.of(2026, 12, 22),
                         onEvent = {},
