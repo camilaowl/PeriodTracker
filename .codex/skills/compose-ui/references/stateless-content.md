@@ -9,7 +9,9 @@ In `ui/home/HomeScreen.kt`, the calendar, cycle information and action occupy se
 ```kotlin
 state.prediction?.expectedPeriod?.let { period ->
     InfoCard(
-        title = stringResource(R.string.next_period),
+        title = stringResource(
+            id = R.string.next_period,
+        ),
         value = formatDate(period.startDate),
         icon = R.drawable.ic_calendar_outline,
     )
@@ -23,11 +25,19 @@ Without a prediction, omit this card. The available cycle information remains re
 The [Settings example](../../compose-feature/references/screen-example.md) shows the event and write. Inside its private `DurationCard`, the caller already supplied a resource ID for the title, the current `value` and an `onValueChange: (Int) -> Unit` callback. The control can render without any knowledge of the selected setting.
 
 ```kotlin
-val label = stringResource(title)
+val label = stringResource(
+    id = title,
+)
 NumberStepper(
     valueText = value.toString(),
-    decreaseLabel = stringResource(R.string.setting_decrease, label),
-    increaseLabel = stringResource(R.string.setting_increase, label),
+    decreaseLabel = stringResource(
+        id = R.string.setting_decrease,
+        formatArgs = arrayOf(label),
+    ),
+    increaseLabel = stringResource(
+        id = R.string.setting_increase,
+        formatArgs = arrayOf(label),
+    ),
     decreaseEnabled = value > 1,
     increaseEnabled = value < 30,
     onDecrease = { onValueChange(value - 1) },

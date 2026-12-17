@@ -47,9 +47,16 @@ fun SettingsScreen() {
     val viewModel: SettingsViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Scaffold(containerColor = Theme.colors.surface) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            SettingsContent(state = state, onEvent = viewModel::onEvent)
+    Scaffold(
+        containerColor = Theme.colors.surface,
+    ) { padding ->
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+        ) {
+            SettingsContent(
+                state = state,
+                onEvent = viewModel::onEvent,
+            )
         }
     }
 }
@@ -71,4 +78,13 @@ DurationCard(
 
 `DurationCard` resolves its resources and composes `ControlCard` with `NumberStepper`. Its increase and decrease handlers propose the new value. The event leads to a write, the preferences flow emits and Content renders the new value. A second remembered counter would let the displayed value drift from storage.
 
-For a preview, call `SettingsContent(SettingsUiState(), onEvent = {})` inside `EveTheme`. In a multiplatform project keep the same ownership flow and use that project's resource types and state collection APIs.
+For a preview, wrap this call in `EveTheme`.
+
+```kotlin
+SettingsContent(
+    state = SettingsUiState(),
+    onEvent = {},
+)
+```
+
+In a multiplatform project keep the same ownership flow and use that project's resource types and state collection APIs.

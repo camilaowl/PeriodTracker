@@ -28,6 +28,25 @@ When extracting a component or deciding where to handle missing values and click
 
 ## Layout and interaction
 
+Use multiline formatting for composable calls with arguments inside parentheses, even when there is only one argument. Break the line immediately after `(` and write one named argument per indented line, with a trailing comma after the last argument. Align the closing `)` with the start of the call and keep any trailing content lambda after it.
+
+```kotlin
+Column(
+    modifier = Modifier.verticalScroll(rememberScrollState()),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
+) {
+    // Column content
+}
+```
+
+```kotlin
+Column(
+    modifier = Modifier.fillMaxWidth(),
+) {
+    // Column content
+}
+```
+
 - Trace the outer scaffold in `ui/main/PeriodTrackerApp.kt` before applying screen padding. Each inset has one owner. Apply a given `PaddingValues` once, using `.padding(padding).consumeWindowInsets(padding)` where appropriate. Check system bars, the bottom bar, the keyboard and sheet dismissal.
 - Adapt to the width the component receives and the user's font scale. `ControlCard` shows how to move an action below text when space is tight. Use existing size classes for larger layout changes. Keep one state owner across variants. Avoid device-name checks and duplicate screens.
 - Period Tracker renders Content immediately. Do not generate loading branches, spinners, progress bars, skeletons or shimmer. An absent optional value affects only the UI it describes. Keep legitimate empty content distinct from failure. Bind enabled, selected and dismiss behavior to the actual state and handlers.
