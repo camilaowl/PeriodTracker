@@ -104,18 +104,28 @@ class CalendarViewModel(
         when (event) {
             is CalendarEvent.ChangeMonth -> {
                 mutableState.update { state ->
-                    state.copy(selectedMonth = state.selectedMonth.plusMonths(event.offset))
+                    val month = state.selectedMonth.plusMonths(event.offset)
+                    state.copy(
+                        selectedMonth = month,
+                        isDayDetailsOpen = state.isDayDetailsOpen && month == state.selectedMonth,
+                    )
                 }
             }
-            CalendarEvent.Today -> {}
             is CalendarEvent.SelectDate -> {
-                if (mutableState.value.selectedDate == event.date) {
-                    mutableState.update { it.copy(removePeriodFailed = false, recordPeriodError = null) }
-                    effectChannel.trySend(CalendarEffect.ShowDayDetails(event.date))
-                } else {
-                    mutableState.update { it.copy(selectedDate = event.date) }
+                mutableState.update { state ->
+                    if (state.selectedDate == event.date) {
+                        state.copy(
+                            isDayDetailsOpen = true,
+                            periodEdit = null,
+                            removePeriodFailed = false,
+                            recordPeriodError = null,
+                        )
+                    } else {
+                        state.copy(selectedDate = event.date, isDayDetailsOpen = false)
+                    }
                 }
             }
+            CalendarEvent.DismissDayDetails -> mutableState.update { it.copy(isDayDetailsOpen = false) }
             CalendarEvent.StartPeriod -> recordPeriod(ending = false)
             CalendarEvent.EndPeriod -> recordPeriod(ending = true)
             is CalendarEvent.EditPeriod -> {
@@ -167,8 +177,13 @@ class CalendarViewModel(
                 }
             }
 
-            if (error == null) effectChannel.trySend(CalendarEffect.PeriodRecorded(date))
-            mutableState.update { it.copy(isRecordingPeriod = false, recordPeriodError = error) }
+            mutableState.update {
+                it.copy(
+                    isRecordingPeriod = false,
+                    recordPeriodError = error,
+                    isDayDetailsOpen = it.isDayDetailsOpen && error != null,
+                )
+            }
         }
     }
 
@@ -192,8 +207,13 @@ class CalendarViewModel(
                 false
             }
 
-            if (removed) effectChannel.trySend(CalendarEffect.PeriodRemoved(date))
-            mutableState.update { it.copy(isRemovingPeriod = false, removePeriodFailed = !removed) }
+            mutableState.update {
+                it.copy(
+                    isRemovingPeriod = false,
+                    removePeriodFailed = !removed,
+                    isDayDetailsOpen = it.isDayDetailsOpen && !removed,
+                )
+            }
         }
     }
 

@@ -65,20 +65,13 @@ internal fun CalendarScreen() {
     val selectedCycle by viewModel.selectedCycle.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var detailsDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var periodEditId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(viewModel, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.effects.collect { effect ->
                 when (effect) {
-                    is CalendarEffect.ShowDayDetails -> {
-                        periodEditId = null
-                        detailsDate = effect.date
-                    }
                     is CalendarEffect.ShowPeriodEdit -> periodEditId = effect.periodId
-                    is CalendarEffect.PeriodRemoved -> if (detailsDate == effect.date) detailsDate = null
-                    is CalendarEffect.PeriodRecorded -> if (detailsDate == effect.date) detailsDate = null
                 }
             }
         }
@@ -106,14 +99,14 @@ internal fun CalendarScreen() {
         }
     }
 
-    val date = detailsDate
-    if (date != null && date == state.selectedDate && YearMonth.from(date) == state.selectedMonth) {
+    val date = state.selectedDate
+    if (state.isDayDetailsOpen && date != null && YearMonth.from(date) == state.selectedMonth) {
         CalendarDayDetailsSheet(
             date = date,
             state = state,
-            onDismiss = { detailsDate = null },
+            onDismiss = { viewModel.onEvent(CalendarEvent.DismissDayDetails) },
             onEditPeriod = { periodId ->
-                detailsDate = null
+                viewModel.onEvent(CalendarEvent.DismissDayDetails)
                 viewModel.onEvent(CalendarEvent.EditPeriod(periodId))
             },
             onEvent = viewModel::onEvent,

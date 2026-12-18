@@ -5,6 +5,7 @@ import com.ca.domain.model.CalendarDayInfo
 import com.ca.domain.model.CurrentCycle
 import com.ca.domain.model.Cycle
 import com.ca.domain.model.CyclePrediction
+import com.ca.domain.model.UserPreferencies
 import com.ca.periodtracker.core.database.PeriodDao
 import com.ca.periodtracker.core.database.PeriodTrackerDatabase
 import com.ca.periodtracker.core.database.entities.toModel
@@ -36,38 +37,34 @@ class CalendarRepositoryImpl(
         entities.map { it.toModel() }
     }
 
-    override fun currentCycle(): Flow<CurrentCycle?> = observeCycleData { _, snapshot ->
+    override fun currentCycle(): Flow<CurrentCycle?> = observeCycleData { _, _, snapshot ->
         snapshot.currentCycle
     }
 
-    override fun cycles(): Flow<List<Cycle>> = observeCycleData { _, snapshot ->
+    override fun cycles(): Flow<List<Cycle>> = observeCycleData { _, _, snapshot ->
         snapshot.completedCycles
     }
 
-    override fun prediction(): Flow<CyclePrediction?> = observeCycleData { _, snapshot ->
+    override fun prediction(): Flow<CyclePrediction?> = observeCycleData { _, _, snapshot ->
         snapshot.prediction
     }
 
     override fun calendarDaysForRange(from: LocalDate, to: LocalDate): Flow<List<CalendarDayInfo>> {
         if (from.isAfter(to)) return flowOf(emptyList())
 
-        return observeCycleData { periods, snapshot ->
-            generateSequence(from) { date ->
-                if (date.isBefore(to)) date.plusDays(1) else null
-            }.map { date ->
-                calculator.dayInfo(periods, snapshot.prediction, date, snapshot.asOf)
-            }.toList()
+        return observeCycleData { periods, settings, snapshot ->
+            calculator.calendarDaysForRange(periods, settings, snapshot, from, to)
         }
     }
 
     private fun <T> observeCycleData(
-        transform: (List<Period>, CycleCalculator.CycleSnapshot) -> T,
+        transform: (List<Period>, UserPreferencies, CycleCalculator.CycleSnapshot) -> T,
     ): Flow<T> = combine(
         observePeriods(),
         settingsRepository.userPreferencies(),
         dateSource.today,
     ) { periods, settings, today ->
-        transform(periods, calculator.calculate(periods, settings, today))
+        transform(periods, settings, calculator.calculate(periods, settings, today))
     }
 
     override suspend fun getPeriods(): List<Period> = dao.getAll().map { it.toModel() }

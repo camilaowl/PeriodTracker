@@ -19,6 +19,7 @@ data class CalendarUiState(
     val removePeriodFailed: Boolean = false,
     val isRecordingPeriod: Boolean = false,
     val recordPeriodError: CalendarPeriodEditError? = null,
+    val isDayDetailsOpen: Boolean = false,
 ) {
     internal val selectedDay: CalendarDayInfo?
         get() = calendarDays.firstOrNull { it.date == selectedDate }

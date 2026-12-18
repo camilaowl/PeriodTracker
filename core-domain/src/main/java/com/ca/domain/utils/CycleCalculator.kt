@@ -14,6 +14,8 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
+private const val CALENDAR_FORECAST_COUNT = 6
+
 class CycleCalculator {
 
     data class CycleSnapshot(
@@ -141,8 +143,24 @@ class CycleCalculator {
                 ?: settings.averageMenstruationDuration.takeIf { it > 0 }
                 ?: CycleConstants.periodLengthDays
 
-        val expectedPeriod = predictNextPeriod(
+        return predict(
             lastPeriodStart = lastPeriod.startDate,
+            lastPeriodEnd = lastPeriod.endDate,
+            cycleLengthDays = cycleLengthDays,
+            periodLengthDays = periodLengthDays,
+            settings = settings,
+        )
+    }
+
+    private fun predict(
+        lastPeriodStart: LocalDate,
+        lastPeriodEnd: LocalDate?,
+        cycleLengthDays: Int,
+        periodLengthDays: Int,
+        settings: UserPreferencies,
+    ): CyclePrediction {
+        val expectedPeriod = predictNextPeriod(
+            lastPeriodStart = lastPeriodStart,
             cycleLengthDays = cycleLengthDays,
             periodLengthDays = periodLengthDays,
         )
@@ -152,15 +170,13 @@ class CycleCalculator {
             lutealPhaseDays = settings.averageLutealPhase.takeIf { it > 0 }
                 ?: CycleConstants.lutealLengthDays,
         ).takeIf {
-            it.isAfter(lastPeriod.startDate) &&
-                    (lastPeriod.endDate == null ||
-                            it.isAfter(lastPeriod.endDate))
+            it.isAfter(lastPeriodStart) && (lastPeriodEnd == null || it.isAfter(lastPeriodEnd))
         }
 
         val fertileWindow = ovulationDate
             ?.let { estimateFertileWindow(it) }
             ?.takeIf {
-                !it.startDate.isBefore(lastPeriod.startDate)
+                !it.startDate.isBefore(lastPeriodStart)
             }
 
         return CyclePrediction(
@@ -172,18 +188,51 @@ class CycleCalculator {
         )
     }
 
+    fun calendarDaysForRange(
+        records: List<Period>,
+        settings: UserPreferencies,
+        snapshot: CycleSnapshot,
+        from: LocalDate,
+        to: LocalDate,
+    ): List<CalendarDayInfo> {
+        if (from.isAfter(to)) return emptyList()
+
+        val predictions = generateSequence(snapshot.prediction) { previous ->
+            predict(
+                lastPeriodStart = previous.expectedPeriod.startDate,
+                lastPeriodEnd = previous.expectedPeriod.endDate,
+                cycleLengthDays = previous.cycleLengthUsed,
+                periodLengthDays = previous.periodLengthUsed,
+                settings = settings,
+            )
+        }.take(CALENDAR_FORECAST_COUNT).toList()
+
+        return generateSequence(from) { date ->
+            if (date.isBefore(to)) date.plusDays(1) else null
+        }.map { date ->
+            dayInfo(records, predictions, date, snapshot.asOf)
+        }.toList()
+    }
+
     fun dayInfo(
         records: List<Period>,
         prediction: CyclePrediction?,
+        date: LocalDate,
+        today: LocalDate,
+    ): CalendarDayInfo = dayInfo(records, listOfNotNull(prediction), date, today)
+
+    private fun dayInfo(
+        records: List<Period>,
+        predictions: List<CyclePrediction>,
         date: LocalDate,
         today: LocalDate,
     ): CalendarDayInfo {
         val actual = records.firstOrNull { period ->
             !date.isBefore(period.startDate) && !date.isAfter(period.endDate ?: today)
         }
-        val predictedPeriod = actual == null && prediction?.expectedPeriod?.contains(date) == true
-        val ovulation = actual == null && prediction?.estimatedOvulationDate == date
-        val fertile = actual == null && prediction?.estimatedFertileWindow?.contains(date) == true
+        val predictedPeriod = actual == null && predictions.any { date in it.expectedPeriod }
+        val ovulation = actual == null && predictions.any { date == it.estimatedOvulationDate }
+        val fertile = actual == null && predictions.any { it.estimatedFertileWindow?.contains(date) == true }
         val hasInfo = actual != null || predictedPeriod || ovulation || fertile
         val cycleStart = if (hasInfo) {
             records.filter { !it.startDate.isAfter(date) }.maxByOrNull(Period::startDate)?.startDate
@@ -204,9 +253,9 @@ class CycleCalculator {
             predictedPeriod = predictedPeriod,
             estimatedFertile = fertile,
             estimatedOvulation = ovulation,
-            predictedStart = actual == null && prediction?.expectedPeriod?.startDate == date,
-            uncertain = actual == null && hasInfo && prediction != null &&
-                prediction.expectedPeriod.startDate.isBefore(today),
+            predictedStart = actual == null && predictions.any { date == it.expectedPeriod.startDate },
+            uncertain = actual == null && hasInfo &&
+                predictions.firstOrNull()?.expectedPeriod?.startDate?.isBefore(today) == true,
         )
     }
 

@@ -44,6 +44,7 @@ fun StatsScreen() {
     val state by model.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+
     LaunchedEffect(model, navigator, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             model.effects.collect { effect ->
@@ -53,6 +54,7 @@ fun StatsScreen() {
             }
         }
     }
+
     Scaffold(
         topBar = {
             AppTopBar(
