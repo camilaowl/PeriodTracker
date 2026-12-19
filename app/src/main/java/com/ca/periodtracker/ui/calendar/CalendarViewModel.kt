@@ -45,7 +45,12 @@ class CalendarViewModel(
     private fun loadData() {
         viewModelScope.launch {
             calendarRepository.calendarDays().collect { calendarDays ->
-                _state.update { it.copy(calendarDays = calendarDays) }
+                _state.update { state ->
+                    state.copy(
+                        calendarDays = calendarDays,
+                        selectedDayInfo = calendarDays.firstOrNull { it.date == state.selectedDate },
+                    )
+                }
             }
         }
     }
@@ -63,14 +68,16 @@ class CalendarViewModel(
                 }
             }
             is CalendarEvent.SelectDate -> {
-                if (state.value.selectedDate == event.date) {
+                if (_state.value.selectedDate == event.date) {
                     setEffect(CalendarEffect.ShowPeriodEdit)
                 } else {
                     _state.update { state ->
-                        state.copy(selectedDate = event.date)
+                        state.copy(
+                            selectedDate = event.date,
+                            selectedDayInfo = state.calendarDays.firstOrNull { it.date == event.date },
+                        )
                     }
                 }
-
             }
             CalendarEvent.StartPeriod -> recordPeriod(ending = false)
             CalendarEvent.EndPeriod -> recordPeriod(ending = true)

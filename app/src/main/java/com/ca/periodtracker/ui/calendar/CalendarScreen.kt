@@ -47,6 +47,7 @@ import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.designsystem.utils.resourceId
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Date
 
 @Composable
@@ -133,24 +134,20 @@ private fun CalendarContent(
             selectedDate = state.selectedDate,
         )
 
-        state.selectedDayInfo?.let {
+        val selectedDay = state.selectedDayInfo
+        if (selectedDay != null && YearMonth.from(selectedDay.date) == state.selectedMonth) {
             SelectedDayInfo(
-                date = it.date,
-                day = it
+                day = selectedDay,
             )
         }
     }
 }
 
 @Composable
-private fun SelectedDayInfo(
-    date: LocalDate,
-    day: CalendarDayInfo?
-) {
-    val cycleDay = day?.cycleDay
+private fun SelectedDayInfo(day: CalendarDayInfo) {
+    val cycleDay = day.cycleDay
 
     val status = when {
-        day == null -> null
         day.actualPeriod != null -> R.string.recorded_menstruation
         day.predictedStart -> R.string.predicted_start
         day.predictedPeriod -> R.string.predicted_period
@@ -170,7 +167,7 @@ private fun SelectedDayInfo(
             verticalArrangement = Arrangement.spacedBy(Theme.spacing.extraSmall),
         ) {
             Text(
-                text = formatDate(date),
+                text = formatDate(day.date),
                 modifier = Modifier.semantics { heading() },
                 style = Theme.typography.titleMedium,
             )
@@ -180,8 +177,13 @@ private fun SelectedDayInfo(
                     style = Theme.typography.bodyMedium,
                 )
             }
-
-            if (day?.uncertain == true) {
+            if (status != null) {
+                Text(
+                    text = stringResource(status),
+                    style = Theme.typography.bodyMedium,
+                )
+            }
+            if (day.uncertain) {
                 Text(
                     text = stringResource(R.string.predictions_uncertain),
                     style = Theme.typography.bodySmall,
