@@ -5,7 +5,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.ca.domain.model.AppPreferencies
-import com.ca.domain.model.UserPreferencies
+import com.ca.domain.model.settings.CyclePredictionSettings
+import com.ca.domain.model.settings.UserPreferencies
+import com.ca.domain.utils.CycleConstants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -20,28 +22,33 @@ class Preferencies(private val dataStore: DataStore<Preferences>) {
         dataStore.data
             .map { preferences ->
                 UserPreferencies(
-                    averageMenstruationDuration = preferences[AverageMenstruationDurationDays] ?: 5,
-                    averageCycleDuration = preferences[AverageCycleDurationDays] ?: 28,
-                    averageLutealPhase = preferences[AverageLutealPhaseDurationDays] ?: 14
+                    cyclePredictionSettings = CyclePredictionSettings(
+                        averageMenstruationDuration = preferences[AVERAGE_MENSTRUATION_DURATION_DAYS]
+                            ?: CycleConstants.PERIOD_LENGTH_DAYS,
+                        averageCycleDuration = preferences[AVERAGE_CYCLE_DURATION_DAYS]
+                            ?: CycleConstants.CYCLE_LENGTH_DAYS,
+                        averageLutealPhase = preferences[AVERAGE_LUTEAL_PHASE_DURATION_DAYS]
+                            ?: CycleConstants.LUTEAL_LENGTH_DAYS,
+                    ),
                 )
             }
             .distinctUntilChanged()
 
     suspend fun setAverageMenstruationDurationDays(days: Int) {
-        dataStore.edit { it[AverageMenstruationDurationDays] = days }
+        dataStore.edit { it[AVERAGE_MENSTRUATION_DURATION_DAYS] = days }
     }
 
     suspend fun setAverageCycleDurationDays(days: Int) {
-        dataStore.edit { it[AverageCycleDurationDays] = days }
+        dataStore.edit { it[AVERAGE_CYCLE_DURATION_DAYS] = days }
     }
 
     suspend fun setAverageLutealPhaseDurationDays(days: Int) {
-        dataStore.edit { it[AverageLutealPhaseDurationDays] = days }
+        dataStore.edit { it[AVERAGE_LUTEAL_PHASE_DURATION_DAYS] = days }
     }
 
     private companion object {
-        val AverageMenstruationDurationDays = intPreferencesKey("average_menstruation_duration_days")
-        val AverageCycleDurationDays = intPreferencesKey("average_cycle_duration_days")
-        val AverageLutealPhaseDurationDays = intPreferencesKey("average_luteal_phase_duration_days")
+        val AVERAGE_MENSTRUATION_DURATION_DAYS = intPreferencesKey("average_menstruation_duration_days")
+        val AVERAGE_CYCLE_DURATION_DAYS = intPreferencesKey("average_cycle_duration_days")
+        val AVERAGE_LUTEAL_PHASE_DURATION_DAYS = intPreferencesKey("average_luteal_phase_duration_days")
     }
 }

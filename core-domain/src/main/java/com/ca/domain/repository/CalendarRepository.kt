@@ -18,7 +18,7 @@ interface CalendarRepository {
 
     fun prediction(): Flow<CyclePrediction?>
 
-    fun calendarDaysForRange(from: LocalDate, to: LocalDate): Flow<List<CalendarDayInfo>>
+    fun calendarDays(): Flow<List<CalendarDayInfo>>
 
     suspend fun getPeriods(): List<Period>
 

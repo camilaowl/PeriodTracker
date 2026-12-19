@@ -1,7 +1,7 @@
 package com.ca.domain.repository
 
 import com.ca.domain.model.AppPreferencies
-import com.ca.domain.model.UserPreferencies
+import com.ca.domain.model.settings.UserPreferencies
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {

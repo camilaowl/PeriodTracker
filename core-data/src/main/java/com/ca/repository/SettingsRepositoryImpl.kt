@@ -1,12 +1,11 @@
 package com.ca.repository
 
 import com.ca.domain.model.AppPreferencies
-import com.ca.domain.model.UserPreferencies
+import com.ca.domain.model.settings.UserPreferencies
 import com.ca.periodtracker.core.datastore.Preferencies
 import com.ca.domain.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 

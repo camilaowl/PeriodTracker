@@ -5,7 +5,7 @@ import com.ca.domain.model.CalendarDayInfo
 import com.ca.domain.model.CurrentCycle
 import com.ca.domain.model.Cycle
 import com.ca.domain.model.CyclePrediction
-import com.ca.domain.model.UserPreferencies
+import com.ca.domain.model.settings.UserPreferencies
 import com.ca.periodtracker.core.database.PeriodDao
 import com.ca.periodtracker.core.database.PeriodTrackerDatabase
 import com.ca.periodtracker.core.database.entities.toModel
@@ -14,14 +14,13 @@ import com.ca.domain.repository.InvalidPeriodRecordException
 import com.ca.domain.repository.PeriodRecordNotFoundException
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.repository.SettingsRepository
-import com.ca.periodtracker.core.domain.CurrentDateSource
+import com.ca.utils.CurrentDateSource
 import com.ca.periodtracker.core.domain.PeriodRecordValidator
 import com.ca.periodtracker.core.domain.PeriodValidationResult
 import com.ca.domain.model.Period
 import com.ca.domain.utils.CycleCalculator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
@@ -37,34 +36,34 @@ class CalendarRepositoryImpl(
         entities.map { it.toModel() }
     }
 
-    override fun currentCycle(): Flow<CurrentCycle?> = observeCycleData { _, _, snapshot ->
+    override fun currentCycle(): Flow<CurrentCycle?> = observeCycleData { _, _, _, snapshot ->
         snapshot.currentCycle
     }
 
-    override fun cycles(): Flow<List<Cycle>> = observeCycleData { _, _, snapshot ->
+    override fun cycles(): Flow<List<Cycle>> = observeCycleData { _, _, _, snapshot ->
         snapshot.completedCycles
     }
 
-    override fun prediction(): Flow<CyclePrediction?> = observeCycleData { _, _, snapshot ->
+    override fun prediction(): Flow<CyclePrediction?> = observeCycleData { _, _, _, snapshot ->
         snapshot.prediction
     }
 
-    override fun calendarDaysForRange(from: LocalDate, to: LocalDate): Flow<List<CalendarDayInfo>> {
-        if (from.isAfter(to)) return flowOf(emptyList())
-
-        return observeCycleData { periods, settings, snapshot ->
-            calculator.calendarDaysForRange(periods, settings, snapshot, from, to)
+    override fun calendarDays(): Flow<List<CalendarDayInfo>> =
+        observeCycleData { periods, settings, today, _ ->
+            val from = today.withDayOfMonth(1)
+            val to = from.plusMonths(6).minusDays(1)
+            calculator.calendarDaysForRange(periods, settings, from, to, asOf = today)
         }
-    }
 
     private fun <T> observeCycleData(
-        transform: (List<Period>, UserPreferencies, CycleCalculator.CycleSnapshot) -> T,
+        transform: (List<Period>, UserPreferencies, LocalDate, CycleCalculator.CycleSnapshot) -> T,
     ): Flow<T> = combine(
         observePeriods(),
         settingsRepository.userPreferencies(),
         dateSource.today,
     ) { periods, settings, today ->
-        transform(periods, settings, calculator.calculate(periods, settings, today))
+        val snapshot = calculator.calculate(periods, settings, today)
+        transform(periods, settings, today, snapshot)
     }
 
     override suspend fun getPeriods(): List<Period> = dao.getAll().map { it.toModel() }

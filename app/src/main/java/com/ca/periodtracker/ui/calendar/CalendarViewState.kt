@@ -1,6 +1,7 @@
 package com.ca.periodtracker.ui.calendar
 
 import com.ca.domain.model.CalendarDayInfo
+import com.ca.domain.model.CurrentCycle
 import com.ca.domain.model.Period
 import com.ca.periodtracker.core.domain.PeriodValidationError
 import java.time.LocalDate
@@ -12,9 +13,8 @@ data class CalendarViewState(
     val selectedMonth: YearMonth = YearMonth.from(currentDate),
     val selectedDate: LocalDate = currentDate,
     val calendarDays: List<CalendarDayInfo> = emptyList(),
-    val periodEdit: CalendarPeriodEditState? = null,
-    val recordPeriodError: CalendarPeriodEditError? = null,
-    val selectedDayInfo: CalendarDayInfo? = null
+    val selectedDayInfo: CalendarDayInfo? = null,
+    val currentCycle: CurrentCycle? = null
 )
 
 data class CalendarPeriodEditState(

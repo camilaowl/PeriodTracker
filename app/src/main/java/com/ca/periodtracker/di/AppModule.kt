@@ -2,8 +2,8 @@ package com.ca.periodtracker.di
 
 import com.ca.domain.usecase.GetTwoWeeksDayInfo
 import com.ca.domain.utils.CycleCalculator
-import com.ca.periodtracker.core.domain.CurrentDateSource
-import com.ca.periodtracker.feature.settings.presentation.SettingsViewModel
+import com.ca.utils.CurrentDateSource
+import com.ca.periodtracker.ui.settings.SettingsViewModel
 import com.ca.periodtracker.ui.calendar.CalendarViewModel
 import com.ca.periodtracker.ui.home.HomeViewModel
 import com.ca.periodtracker.ui.statistics.StatsViewModel

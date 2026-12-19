@@ -1,8 +1,9 @@
-package com.ca.periodtracker.feature.settings.presentation
+package com.ca.periodtracker.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ca.domain.repository.SettingsRepository
+import com.ca.periodtracker.feature.settings.presentation.SettingsEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.onStart

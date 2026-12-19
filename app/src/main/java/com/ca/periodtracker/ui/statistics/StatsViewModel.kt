@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.ca.domain.model.Period
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.utils.CycleCalculator
-import com.ca.periodtracker.core.domain.CurrentDateSource
+import com.ca.utils.CurrentDateSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow

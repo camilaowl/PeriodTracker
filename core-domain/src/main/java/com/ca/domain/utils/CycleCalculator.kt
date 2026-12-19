@@ -8,18 +8,16 @@ import com.ca.domain.model.CyclePhase
 import com.ca.domain.model.CycleStatistics
 import com.ca.domain.model.DateRange
 import com.ca.domain.model.Period
-import com.ca.domain.model.UserPreferencies
 import com.ca.domain.model.CycleStatus
+import com.ca.domain.model.settings.CyclePredictionSettings
+import com.ca.domain.model.settings.UserPreferencies
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-private const val CALENDAR_FORECAST_COUNT = 6
-
 class CycleCalculator {
 
     data class CycleSnapshot(
-        val asOf: LocalDate,
         val currentCycle: CurrentCycle?,
         val statistics: CycleStatistics,
         val prediction: CyclePrediction?,
@@ -35,10 +33,9 @@ class CycleCalculator {
         val completedCycles = buildCompletedCycles(history)
         val statistics = statistics(history, completedCycles)
         val latestPeriod = history.lastOrNull()
-        val prediction = latestPeriod?.let { predict(it, statistics, settings) }
+        val prediction = latestPeriod?.let { predict(it, statistics, settings.cyclePredictionSettings) }
 
         return CycleSnapshot(
-            asOf = asOf,
             currentCycle = latestPeriod?.let { currentCycle(it, prediction, asOf) },
             statistics = statistics,
             prediction = prediction,
@@ -111,37 +108,38 @@ class CycleCalculator {
     }
 
     fun predict(lastPeriodStart: LocalDate, settings: UserPreferencies): CyclePrediction? {
-        if (settings.averageMenstruationDuration <= 0) return null
+        val predictionSettings = settings.cyclePredictionSettings
+        if (predictionSettings.averageMenstruationDuration <= 0) return null
 
         val expectedPeriod = predictNextPeriod(
             lastPeriodStart = lastPeriodStart,
-            cycleLengthDays = settings.averageCycleDuration,
-            periodLengthDays = settings.averageMenstruationDuration,
+            cycleLengthDays = predictionSettings.averageCycleDuration,
+            periodLengthDays = predictionSettings.averageMenstruationDuration,
         )
-        val ovulationDate = estimateOvulation(expectedPeriod.startDate, settings.averageLutealPhase)
+        val ovulationDate = estimateOvulation(expectedPeriod.startDate, predictionSettings.averageLutealPhase)
         return CyclePrediction(
             expectedPeriod = expectedPeriod,
             estimatedOvulationDate = ovulationDate,
             estimatedFertileWindow = estimateFertileWindow(ovulationDate),
-            cycleLengthUsed = settings.averageCycleDuration,
-            periodLengthUsed = settings.averageMenstruationDuration,
+            cycleLengthUsed = predictionSettings.averageCycleDuration,
+            periodLengthUsed = predictionSettings.averageMenstruationDuration,
         )
     }
 
     private fun predict(
         lastPeriod: Period,
         statistics: CycleStatistics,
-        settings: UserPreferencies,
+        settings: CyclePredictionSettings,
     ): CyclePrediction {
         val cycleLengthDays =
             statistics.averageCycleLengthDays
                 ?: settings.averageCycleDuration.takeIf { it > 0 }
-                ?: CycleConstants.cycleLengthDays
+                ?: CycleConstants.CYCLE_LENGTH_DAYS
 
         val periodLengthDays =
             statistics.averagePeriodLengthDays
                 ?: settings.averageMenstruationDuration.takeIf { it > 0 }
-                ?: CycleConstants.periodLengthDays
+                ?: CycleConstants.PERIOD_LENGTH_DAYS
 
         return predict(
             lastPeriodStart = lastPeriod.startDate,
@@ -157,7 +155,7 @@ class CycleCalculator {
         lastPeriodEnd: LocalDate?,
         cycleLengthDays: Int,
         periodLengthDays: Int,
-        settings: UserPreferencies,
+        settings: CyclePredictionSettings,
     ): CyclePrediction {
         val expectedPeriod = predictNextPeriod(
             lastPeriodStart = lastPeriodStart,
@@ -168,7 +166,7 @@ class CycleCalculator {
         val ovulationDate = estimateOvulation(
             expectedPeriodStart = expectedPeriod.startDate,
             lutealPhaseDays = settings.averageLutealPhase.takeIf { it > 0 }
-                ?: CycleConstants.lutealLengthDays,
+                ?: CycleConstants.LUTEAL_LENGTH_DAYS,
         ).takeIf {
             it.isAfter(lastPeriodStart) && (lastPeriodEnd == null || it.isAfter(lastPeriodEnd))
         }
@@ -191,26 +189,110 @@ class CycleCalculator {
     fun calendarDaysForRange(
         records: List<Period>,
         settings: UserPreferencies,
-        snapshot: CycleSnapshot,
         from: LocalDate,
         to: LocalDate,
+        asOf: LocalDate = LocalDate.now(),
     ): List<CalendarDayInfo> {
         if (from.isAfter(to)) return emptyList()
 
-        val predictions = generateSequence(snapshot.prediction) { previous ->
-            predict(
-                lastPeriodStart = previous.expectedPeriod.startDate,
-                lastPeriodEnd = previous.expectedPeriod.endDate,
-                cycleLengthDays = previous.cycleLengthUsed,
-                periodLengthDays = previous.periodLengthUsed,
-                settings = settings,
+        val historyStart = asOf.minusMonths(3)
+        val recentRecords = records
+            .filter { it.startDate in historyStart..asOf }
+            .sortedBy(Period::startDate)
+        val predictionSettings = settings.cyclePredictionSettings
+        val averageCycleLength = if (predictionSettings.useSmartPredictionForCycleDuration) {
+            averageDays(buildCompletedCycles(recentRecords).map(Cycle::lengthDays))
+        } else {
+            null
+        }
+        val averagePeriodLength = if (predictionSettings.useSmartPredictionForPeriodDuration) {
+            averageDays(recentRecords.mapNotNull { period ->
+                period.durationDays?.takeIf { it > 0 && period.endDate?.isAfter(asOf) == false }
+            })
+        } else {
+            null
+        }
+        val cycleLengthDays = averageCycleLength
+            ?: predictionSettings.averageCycleDuration.takeIf { it > 0 }
+            ?: CycleConstants.CYCLE_LENGTH_DAYS
+        val periodLengthDays = (averagePeriodLength
+            ?: predictionSettings.averageMenstruationDuration.takeIf { it > 0 }
+            ?: CycleConstants.PERIOD_LENGTH_DAYS).coerceAtMost(cycleLengthDays)
+
+        val lastPeriod = recentRecords.lastOrNull()
+        val estimatedPeriodEnd = lastPeriod
+            ?.takeIf(Period::isOngoing)
+            ?.startDate
+            ?.plusDays(periodLengthDays - 1L)
+            ?.takeIf { it.isAfter(asOf) }
+        val occupiedThrough = estimatedPeriodEnd ?: lastPeriod?.endDate ?: asOf
+        val predictions = lastPeriod?.let {
+            calendarPredictions(
+                lastPeriodStart = it.startDate,
+                lastPeriodEnd = occupiedThrough,
+                cycleLengthDays = cycleLengthDays,
+                periodLengthDays = periodLengthDays,
+                settings = predictionSettings,
+                from = from,
+                to = to,
             )
-        }.take(CALENDAR_FORECAST_COUNT).toList()
+        }.orEmpty()
+        val forecastOverdue = lastPeriod != null &&
+            ChronoUnit.DAYS.between(lastPeriod.startDate, asOf) > cycleLengthDays
 
         return generateSequence(from) { date ->
             if (date.isBefore(to)) date.plusDays(1) else null
         }.map { date ->
-            dayInfo(records, predictions, date, snapshot.asOf)
+            val forecastCycleStart = predictions.lastOrNull {
+                !it.expectedPeriod.startDate.isAfter(date)
+            }?.expectedPeriod?.startDate
+            dayInfo(
+                records = records,
+                predictions = predictions,
+                date = date,
+                today = asOf,
+                ongoingEstimate = estimatedPeriodEnd != null && date.isAfter(asOf) &&
+                    !date.isAfter(estimatedPeriodEnd),
+                forecastCycleStart = forecastCycleStart,
+                forecastOverdue = forecastOverdue,
+            )
+        }.toList()
+    }
+
+    private fun calendarPredictions(
+        lastPeriodStart: LocalDate,
+        lastPeriodEnd: LocalDate,
+        cycleLengthDays: Int,
+        periodLengthDays: Int,
+        settings: CyclePredictionSettings,
+        from: LocalDate,
+        to: LocalDate,
+    ): List<CyclePrediction> {
+        val cyclesAtRangeStart = ChronoUnit.DAYS.between(lastPeriodStart, from) / cycleLengthDays
+        val cyclesThroughPeriodEnd = ChronoUnit.DAYS.between(lastPeriodStart, lastPeriodEnd) / cycleLengthDays
+        val firstCycle = maxOf(cyclesAtRangeStart, cyclesThroughPeriodEnd + 1)
+        val previousStart = lastPeriodStart.plusDays((firstCycle - 1) * cycleLengthDays)
+        val previousEnd = if (previousStart.isAfter(lastPeriodEnd)) {
+            previousStart.plusDays(periodLengthDays - 1L)
+        } else {
+            lastPeriodEnd
+        }
+
+        return generateSequence(
+            predict(previousStart, previousEnd, cycleLengthDays, periodLengthDays, settings),
+        ) { previous ->
+            predict(
+                lastPeriodStart = previous.expectedPeriod.startDate,
+                lastPeriodEnd = previous.expectedPeriod.endDate,
+                cycleLengthDays = cycleLengthDays,
+                periodLengthDays = periodLengthDays,
+                settings = settings,
+            )
+        }.takeWhile { prediction ->
+            val firstMarker = prediction.estimatedFertileWindow?.startDate
+                ?: prediction.estimatedOvulationDate
+                ?: prediction.expectedPeriod.startDate
+            !firstMarker.isAfter(to)
         }.toList()
     }
 
@@ -226,16 +308,22 @@ class CycleCalculator {
         predictions: List<CyclePrediction>,
         date: LocalDate,
         today: LocalDate,
+        ongoingEstimate: Boolean = false,
+        forecastCycleStart: LocalDate? = null,
+        forecastOverdue: Boolean = predictions.firstOrNull()?.expectedPeriod?.startDate?.isBefore(today) == true,
     ): CalendarDayInfo {
         val actual = records.firstOrNull { period ->
             !date.isBefore(period.startDate) && !date.isAfter(period.endDate ?: today)
         }
-        val predictedPeriod = actual == null && predictions.any { date in it.expectedPeriod }
-        val ovulation = actual == null && predictions.any { date == it.estimatedOvulationDate }
-        val fertile = actual == null && predictions.any { it.estimatedFertileWindow?.contains(date) == true }
-        val hasInfo = actual != null || predictedPeriod || ovulation || fertile
+        val estimated = actual == null && ongoingEstimate
+        val canForecast = actual == null && !estimated
+        val predictedPeriod = canForecast && predictions.any { date in it.expectedPeriod }
+        val ovulation = canForecast && predictions.any { date == it.estimatedOvulationDate }
+        val fertile = canForecast && predictions.any { it.estimatedFertileWindow?.contains(date) == true }
+        val hasInfo = actual != null || estimated || predictedPeriod || ovulation || fertile
         val cycleStart = if (hasInfo) {
-            records.filter { !it.startDate.isAfter(date) }.maxByOrNull(Period::startDate)?.startDate
+            forecastCycleStart.takeIf { canForecast }
+                ?: records.filter { !it.startDate.isAfter(date) }.maxByOrNull(Period::startDate)?.startDate
         } else {
             null
         }
@@ -244,18 +332,17 @@ class CycleCalculator {
             cycleDay = cycleStart?.let { cycleDay(it, date).toLong() },
             actualPeriod = actual,
             status = when {
-                actual != null -> CycleStatus.Menstruation
+                actual != null || estimated -> CycleStatus.Menstruation
                 ovulation -> CycleStatus.EstimatedOvulation
                 fertile -> CycleStatus.EstimatedFertileWindow
                 predictedPeriod -> CycleStatus.OutsideEstimatedWindow
                 else -> null
             },
-            predictedPeriod = predictedPeriod,
+            predictedPeriod = predictedPeriod || estimated,
             estimatedFertile = fertile,
             estimatedOvulation = ovulation,
-            predictedStart = actual == null && predictions.any { date == it.expectedPeriod.startDate },
-            uncertain = actual == null && hasInfo &&
-                predictions.firstOrNull()?.expectedPeriod?.startDate?.isBefore(today) == true,
+            predictedStart = canForecast && predictions.any { date == it.expectedPeriod.startDate },
+            uncertain = estimated || (canForecast && hasInfo && forecastOverdue),
         )
     }
 
@@ -290,25 +377,14 @@ class CycleCalculator {
 
     fun calculateAverageCycleLength(
         cycles: List<Cycle>,
-    ): Int? {
-        return cycles
-            .takeLast(6)
-            .takeIf { it.isNotEmpty() }
-            ?.map { it.lengthDays }
-            ?.average()
-            ?.roundToInt()
-    }
+    ): Int? = averageDays(cycles.takeLast(6).map(Cycle::lengthDays))
 
     private fun calculateAveragePeriodLength(
         periods: List<Period>,
-    ): Int? {
-        return periods
-            .mapNotNull { it.durationDays?.takeIf { days -> days > 0 } }
-            .takeLast(6)
-            .takeIf { it.isNotEmpty() }
-            ?.average()
-            ?.roundToInt()
-    }
+    ): Int? = averageDays(periods.mapNotNull { it.durationDays?.takeIf { days -> days > 0 } }.takeLast(6))
+
+    private fun averageDays(samples: List<Int>): Int? =
+        samples.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
 
     private fun predictNextPeriod(
         lastPeriodStart: LocalDate,

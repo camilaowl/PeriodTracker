@@ -8,7 +8,7 @@ import com.ca.domain.model.Period
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.repository.SettingsRepository
 import com.ca.domain.usecase.GetTwoWeeksDayInfo
-import com.ca.periodtracker.core.domain.CurrentDateSource
+import com.ca.utils.CurrentDateSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

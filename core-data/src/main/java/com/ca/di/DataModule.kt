@@ -3,7 +3,7 @@ package com.ca.di
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.repository.SettingsRepository
 import com.ca.periodtracker.core.datastore.Preferencies
-import com.ca.periodtracker.core.domain.CurrentDateSource
+import com.ca.utils.CurrentDateSource
 import com.ca.periodtracker.core.domain.PeriodRecordValidator
 import com.ca.repository.CalendarRepositoryImpl
 import com.ca.repository.SettingsRepositoryImpl

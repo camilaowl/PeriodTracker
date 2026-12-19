@@ -28,6 +28,8 @@ import com.ca.periodtracker.ui.designsystem.components.ControlCard
 import com.ca.periodtracker.ui.designsystem.components.NumberStepper
 import com.ca.periodtracker.ui.designsystem.theme.EveTheme
 import com.ca.periodtracker.ui.designsystem.theme.Theme
+import com.ca.periodtracker.ui.settings.SettingsUiState
+import com.ca.periodtracker.ui.settings.SettingsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -62,21 +64,21 @@ fun SettingsContent(state: SettingsUiState, onEvent: (SettingsEvent) -> Unit) {
                 title = R.string.setting_period_duration,
                 description = R.string.setting_period_duration_description,
                 icon = R.drawable.ic_droplet,
-                value = state.userPreferencies.averageMenstruationDuration,
+                value = state.userPreferencies.cyclePredictionSettings.averageMenstruationDuration,
                 onValueChange = { onEvent(SettingsEvent.UpdateMenstruationDuration(it)) },
             )
             DurationCard(
                 title = R.string.setting_cycle_length,
                 description = R.string.setting_cycle_length_description,
                 icon = R.drawable.ic_cycle,
-                value = state.userPreferencies.averageCycleDuration,
+                value = state.userPreferencies.cyclePredictionSettings.averageCycleDuration,
                 onValueChange = { onEvent(SettingsEvent.UpdateCycleDuration(it)) },
             )
             DurationCard(
                 title = R.string.setting_luteal_phase,
                 description = R.string.setting_luteal_phase_description,
                 icon = R.drawable.ic_calendar_outline,
-                value = state.userPreferencies.averageLutealPhase,
+                value = state.userPreferencies.cyclePredictionSettings.averageLutealPhase,
                 onValueChange = { onEvent(SettingsEvent.UpdateLutealPhaseDuration(it)) },
             )
         }

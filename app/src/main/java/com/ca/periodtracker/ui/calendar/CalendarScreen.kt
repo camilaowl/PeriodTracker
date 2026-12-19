@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,10 +31,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.ca.domain.model.CalendarDayInfo
 import com.ca.domain.model.Period
 import com.ca.periodtracker.R
@@ -58,12 +55,13 @@ internal fun CalendarScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var showBottomDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(viewModel, lifecycle) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 is CalendarEffect.ShowPeriodEdit -> {
-
+                    showBottomDialog = true
                 }
             }
         }
@@ -85,20 +83,22 @@ internal fun CalendarScreen() {
         ) {
             CalendarContent(
                 state = state,
-                onEvent = viewModel::onEvent
+                onEvent = viewModel::onEvent,
             )
         }
     }
 
-    CalendarDayDetailsSheet(
-        date = state.selectedDate,
-        state = state,
-        onDismiss = {  },
-        onEditPeriod = { periodId ->
-            viewModel.onEvent(CalendarEvent.EditPeriod(periodId))
-        },
-        onEvent = viewModel::onEvent,
-    )
+    if (showBottomDialog) {
+        CalendarDayDetailsSheet(
+            date = state.selectedDate,
+            state = state,
+            onDismiss = { showBottomDialog = false },
+            onEditPeriod = { periodId ->
+                viewModel.onEvent(CalendarEvent.EditPeriod(periodId))
+            },
+            onEvent = viewModel::onEvent,
+        )
+    }
 
 //    PeriodEditBottomSheet(
 //        state = edit,
