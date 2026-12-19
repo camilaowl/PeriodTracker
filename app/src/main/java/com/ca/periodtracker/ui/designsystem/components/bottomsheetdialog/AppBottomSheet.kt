@@ -1,4 +1,4 @@
-package com.ca.periodtracker.ui.designsystem.components
+package com.ca.periodtracker.ui.designsystem.components.bottomsheetdialog
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.BottomSheetDefaults

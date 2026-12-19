@@ -42,7 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ca.domain.model.Period
 import com.ca.periodtracker.R
-import com.ca.periodtracker.ui.designsystem.components.AppBottomSheet
+import com.ca.periodtracker.ui.designsystem.components.bottomsheetdialog.AppBottomSheet
 import com.ca.periodtracker.ui.designsystem.components.DateSelectionContent
 import com.ca.periodtracker.ui.designsystem.components.calendar.Calendar
 import com.ca.periodtracker.ui.designsystem.components.calendar.CalendarDayStyle
@@ -54,15 +54,19 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-internal fun CalendarPeriodEditSheet(
+internal fun PeriodEditBottomSheet(
     state: CalendarPeriodEditState,
     selectedDate: LocalDate,
     today: LocalDate,
-    onEvent: (CalendarEvent) -> Unit,
+    onDismiss: () -> Unit,
+    onSaveDays: () -> Unit,
+    onDateChange: (LocalDate) -> Unit,
+    onSaveDate: (LocalDate) -> Unit,
+    onCancelDateEdit: () -> Unit,
 ) {
     val editor = state.dateEditor
     AppBottomSheet(
-        onDismissRequest = { onEvent(CalendarEvent.DismissPeriodEdit) },
+        onDismissRequest = onDismiss,
         dismissEnabled = editor?.isSaving != true && state.daysEditor?.isSaving != true,
         containerColor = Theme.colors.surface,
     ) {
@@ -70,7 +74,11 @@ internal fun CalendarPeriodEditSheet(
             state = state,
             selectedDate = selectedDate,
             today = today,
-            onEvent = onEvent,
+            onDismiss = onDismiss,
+            onSaveDays = onSaveDays,
+            onDateChange = onDateChange,
+            onSaveDate = onSaveDate,
+            onCancelDateEdit = onCancelDateEdit,
         )
     }
 }
@@ -80,7 +88,11 @@ private fun CalendarPeriodEditSheetContent(
     state: CalendarPeriodEditState,
     selectedDate: LocalDate,
     today: LocalDate,
-    onEvent: (CalendarEvent) -> Unit,
+    onDismiss: () -> Unit,
+    onSaveDays: () -> Unit,
+    onDateChange: (LocalDate) -> Unit,
+    onSaveDate: (LocalDate) -> Unit,
+    onCancelDateEdit: () -> Unit,
 ) {
     val editor = state.dateEditor
     val daysEditor = state.daysEditor
@@ -89,14 +101,16 @@ private fun CalendarPeriodEditSheetContent(
         PeriodEditOptions(
             selectedDate = selectedDate,
             closeEnabled = daysEditor?.isSaving != true,
-            onClose = { onEvent(CalendarEvent.DismissPeriodEdit) },
+            onClose = onDismiss,
         ) {
             if (daysEditor != null) {
                 PeriodDaysCalendar(
                     state = daysEditor,
                     month = month,
-                    onMonthChange = { month = it },
-                    onEvent = onEvent,
+                    onNextMonth = {},
+                    onPrevMonth = {},
+                    onSave = onSaveDays,
+                    onCancel = onDismiss,
                 )
             }
         }
@@ -108,9 +122,9 @@ private fun CalendarPeriodEditSheetContent(
             isSaving = editor.isSaving,
             error = editor.error?.messageResource?.let { stringResource(it) },
             confirmLabel = stringResource(R.string.save),
-            onDateChange = { onEvent(CalendarEvent.ChangePeriodEditDate(it)) },
-            onConfirm = { onEvent(CalendarEvent.SavePeriodEditDate(it)) },
-            onCancel = { onEvent(CalendarEvent.CancelPeriodEditDate) },
+            onDateChange = onDateChange,
+            onConfirm = onSaveDate,
+            onCancel = onCancelDateEdit,
         )
     }
 }
@@ -119,8 +133,10 @@ private fun CalendarPeriodEditSheetContent(
 private fun PeriodDaysCalendar(
     state: CalendarPeriodDaysEditState,
     month: YearMonth,
-    onMonthChange: (YearMonth) -> Unit,
-    onEvent: (CalendarEvent) -> Unit,
+    onNextMonth: () -> Unit,
+    onPrevMonth: () -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     val recordedDays = remember(month, state.recordedDays) {
         (1..month.lengthOfMonth())
@@ -141,8 +157,9 @@ private fun PeriodDaysCalendar(
     Calendar(
         month = month,
         dayStyles = dayStyles,
-        onMonthChange = onMonthChange,
-        onDayClick = { onEvent(CalendarEvent.TogglePeriodDay(it)) },
+        onNextMonth = {},
+        onPrevMonth = {},
+        onDayClick = {},
         selectedDays = selectedDays,
         enabledDays = if (state.isSaving) emptySet() else recordedDays,
     )
@@ -166,7 +183,7 @@ private fun PeriodDaysCalendar(
         horizontalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         OutlinedButton(
-            onClick = { onEvent(CalendarEvent.DismissPeriodEdit) },
+            onClick = onCancel,
             enabled = !state.isSaving,
             modifier = Modifier.weight(1f),
         ) {
@@ -175,7 +192,7 @@ private fun PeriodDaysCalendar(
             )
         }
         Button(
-            onClick = { onEvent(CalendarEvent.SavePeriodDays) },
+            onClick = onSave,
             enabled = hasChanges && canSave && !state.isSaving,
             modifier = Modifier.weight(1f),
         ) {
@@ -391,7 +408,11 @@ private fun PeriodEditSheetPreview(field: CalendarPeriodDateField?) {
                         ),
                         selectedDate = period.startDate,
                         today = LocalDate.of(2026, 12, 22),
-                        onEvent = {},
+                        onDismiss = {},
+                        onSaveDays = {},
+                        onDateChange = {},
+                        onSaveDate = {},
+                        onCancelDateEdit = {},
                     )
                 }
             }

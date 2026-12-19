@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,13 +37,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.ca.domain.model.CalendarDayInfo
-import com.ca.domain.model.CurrentCycle
-import com.ca.domain.model.CyclePhase
 import com.ca.domain.model.Period
 import com.ca.periodtracker.R
 import com.ca.periodtracker.navigation.LocalNavigator
-import com.ca.periodtracker.ui.designsystem.components.AppBottomSheet
-import com.ca.periodtracker.ui.designsystem.components.Notice
+import com.ca.periodtracker.ui.designsystem.components.bottomsheetdialog.AppBottomSheet
 import com.ca.periodtracker.ui.designsystem.components.calendar.Calendar
 import com.ca.periodtracker.ui.designsystem.components.calendar.toDayStyle
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
@@ -54,24 +50,20 @@ import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.designsystem.utils.resourceId
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 import java.util.Date
 
 @Composable
 internal fun CalendarScreen() {
     val viewModel: CalendarViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val selectedCycle by viewModel.selectedCycle.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var periodEditId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(viewModel, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.effects.collect { effect ->
-                when (effect) {
-                    is CalendarEffect.ShowPeriodEdit -> periodEditId = effect.periodId
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                is CalendarEffect.ShowPeriodEdit -> {
+
                 }
             }
         }
@@ -93,53 +85,37 @@ internal fun CalendarScreen() {
         ) {
             CalendarContent(
                 state = state,
-                onEvent = viewModel::onEvent,
-                selectedCycle = selectedCycle,
+                onEvent = viewModel::onEvent
             )
         }
     }
 
-    val date = state.selectedDate
-    if (state.isDayDetailsOpen && date != null && YearMonth.from(date) == state.selectedMonth) {
-        CalendarDayDetailsSheet(
-            date = date,
-            state = state,
-            onDismiss = { viewModel.onEvent(CalendarEvent.DismissDayDetails) },
-            onEditPeriod = { periodId ->
-                viewModel.onEvent(CalendarEvent.DismissDayDetails)
-                viewModel.onEvent(CalendarEvent.EditPeriod(periodId))
-            },
-            onEvent = viewModel::onEvent,
-        )
-    }
-
-    state.periodEdit?.takeIf { it.period.id == periodEditId }?.let { edit ->
-        CalendarPeriodEditSheet(
-            state = edit,
-            selectedDate = state.selectedDate ?: edit.period.startDate,
-            today = state.currentDate,
-            onEvent = viewModel::onEvent,
-        )
-    }
-}
-
-@Composable
-fun CalendarContent(
-    state: CalendarUiState,
-    onEvent: (CalendarEvent) -> Unit,
-) {
-    CalendarContent(
+    CalendarDayDetailsSheet(
+        date = state.selectedDate,
         state = state,
-        onEvent = onEvent,
-        selectedCycle = null,
+        onDismiss = {  },
+        onEditPeriod = { periodId ->
+            viewModel.onEvent(CalendarEvent.EditPeriod(periodId))
+        },
+        onEvent = viewModel::onEvent,
     )
+
+//    PeriodEditBottomSheet(
+//        state = edit,
+//        selectedDate = state.selectedDate,
+//        today = state.currentDate,
+//        onDismiss = { viewModel.onEvent(CalendarEvent.DismissBottomSheetDialog) },
+//        onSaveDays = { viewModel.onEvent(CalendarEvent.SavePeriodDays) },
+//        onDateChange = { viewModel.onEvent(CalendarEvent.ChangePeriodEditDate(it)) },
+//        onSaveDate = { viewModel.onEvent(CalendarEvent.SavePeriodEditDate(it)) },
+//        onCancelDateEdit = { viewModel.onEvent(CalendarEvent.CancelPeriodEditDate) },
+//    )
 }
 
 @Composable
 private fun CalendarContent(
-    state: CalendarUiState,
-    onEvent: (CalendarEvent) -> Unit,
-    selectedCycle: Result<SelectedCalendarCycle?>?,
+    state: CalendarViewState,
+    onEvent: (CalendarEvent) -> Unit
 ) {
     val dayStyles = remember(state.calendarDays) {
         state.calendarDays.associate { it.date to it.toDayStyle() }
@@ -151,39 +127,28 @@ private fun CalendarContent(
         Calendar(
             month = state.selectedMonth,
             dayStyles = dayStyles,
-            onMonthChange = { month ->
-                val offset = ChronoUnit.MONTHS.between(state.selectedMonth, month)
-                onEvent(CalendarEvent.ChangeMonth(offset))
-            },
+            onNextMonth = { onEvent(CalendarEvent.NextMonth) },
+            onPrevMonth = { onEvent(CalendarEvent.PrevMonth) },
             onDayClick = { date -> onEvent(CalendarEvent.SelectDate(date)) },
             selectedDate = state.selectedDate,
         )
-        if (state.calendarDaysFailed || selectedCycle?.isFailure == true) {
-            Notice(stringResource(R.string.load_failed))
-        }
-        val selectedDate = state.selectedDate
-        if (selectedDate != null && YearMonth.from(selectedDate) == state.selectedMonth) {
+
+        state.selectedDayInfo?.let {
             SelectedDayInfo(
-                date = selectedDate,
-                day = state.selectedDay,
-                cycle = selectedCycle?.getOrNull()?.takeIf { it.date == selectedDate }?.cycle,
+                date = it.date,
+                day = it
             )
         }
     }
 }
 
 @Composable
-private fun SelectedDayInfo(date: LocalDate, day: CalendarDayInfo?, cycle: CurrentCycle?) {
-    val spacing = Theme.spacing
-    val cycleDay = cycle?.dayNumber?.toLong() ?: day?.cycleDay
-    val phase = when (cycle?.phase) {
-        CyclePhase.MENSTRUAL -> R.string.recorded_menstruation
-        CyclePhase.FOLLICULAR -> R.string.estimated_follicular_phase
-        CyclePhase.OVULATORY -> R.string.status_ovulation
-        CyclePhase.LUTEAL -> R.string.estimated_luteal_phase
-        CyclePhase.UNKNOWN -> R.string.calendar_cycle_phase_unknown
-        null -> null
-    }
+private fun SelectedDayInfo(
+    date: LocalDate,
+    day: CalendarDayInfo?
+) {
+    val cycleDay = day?.cycleDay
+
     val status = when {
         day == null -> null
         day.actualPeriod != null -> R.string.recorded_menstruation
@@ -195,14 +160,14 @@ private fun SelectedDayInfo(date: LocalDate, day: CalendarDayInfo?, cycle: Curre
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.large, vertical = spacing.medium),
+            .padding(horizontal = Theme.spacing.large, vertical = Theme.spacing.medium),
         shape = Theme.shapes.medium,
         color = Theme.colors.surfaceContainer,
         contentColor = Theme.colors.onSurface,
     ) {
         Column(
-            modifier = Modifier.padding(spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+            modifier = Modifier.padding(Theme.spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Theme.spacing.extraSmall),
         ) {
             Text(
                 text = formatDate(date),
@@ -215,18 +180,7 @@ private fun SelectedDayInfo(date: LocalDate, day: CalendarDayInfo?, cycle: Curre
                     style = Theme.typography.bodyMedium,
                 )
             }
-            if (phase != null) {
-                Text(
-                    text = stringResource(phase),
-                    style = Theme.typography.bodyMedium,
-                )
-            }
-            if (status != null && status != phase) {
-                Text(
-                    text = stringResource(status),
-                    style = Theme.typography.bodyMedium,
-                )
-            }
+
             if (day?.uncertain == true) {
                 Text(
                     text = stringResource(R.string.predictions_uncertain),
@@ -240,36 +194,23 @@ private fun SelectedDayInfo(date: LocalDate, day: CalendarDayInfo?, cycle: Curre
 @Composable
 private fun CalendarDayDetailsSheet(
     date: LocalDate,
-    state: CalendarUiState,
+    state: CalendarViewState,
     onDismiss: () -> Unit,
     onEditPeriod: (Long) -> Unit,
     onEvent: (CalendarEvent) -> Unit,
 ) {
-    val period = state.selectedPeriod
-    val isUpdatingPeriod = state.isRemovingPeriod || state.isRecordingPeriod
-    val recordEvent = when {
-        period == null -> CalendarEvent.StartPeriod
-        period.isOngoing -> CalendarEvent.EndPeriod
-        else -> null
-    }
-    val errorResource = if (state.removePeriodFailed) {
-        R.string.remove_period_failed
-    } else {
-        state.recordPeriodError?.messageResource
-    }
-    val spacing = Theme.spacing
-    val colors = Theme.colors
+
     AppBottomSheet(
         onDismissRequest = onDismiss,
-        dismissEnabled = !isUpdatingPeriod,
-        containerColor = colors.surface,
+        dismissEnabled = true,
+        containerColor = Theme.colors.surface,
         dragHandle = {
             val description = stringResource(R.string.period_details_drag_handle)
             Box(
                 modifier = Modifier
-                    .padding(vertical = spacing.small + spacing.extraSmall)
-                    .size(width = spacing.extraLarge, height = spacing.extraSmall)
-                    .background(colors.onSurface.copy(alpha = 0.2f), CircleShape)
+                    .padding(vertical = Theme.spacing.small + Theme.spacing.extraSmall)
+                    .size(width = Theme.spacing.extraLarge, height = Theme.spacing.extraSmall)
+                    .background(Theme.colors.onSurface.copy(alpha = 0.2f), CircleShape)
                     .semantics { contentDescription = description },
             )
         },
@@ -278,65 +219,57 @@ private fun CalendarDayDetailsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.large)
-                .padding(bottom = spacing.extraLarge),
+                .padding(horizontal = Theme.spacing.large)
+                .padding(bottom = Theme.spacing.extraLarge),
         ) {
             Text(
                 text = stringResource(R.string.period_details_title),
                 modifier = Modifier.semantics { heading() },
                 style = Theme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.onSurface,
+                color = Theme.colors.onSurface,
             )
             Text(
                 text = formatDate(date),
-                modifier = Modifier.padding(bottom = spacing.large),
+                modifier = Modifier.padding(bottom = Theme.spacing.large),
                 style = Theme.typography.bodyMedium,
-                color = colors.onSurface.copy(alpha = Theme.alphas.subdued),
+                color = Theme.colors.onSurface.copy(alpha = Theme.alphas.subdued),
             )
-            CalendarEditRow(
-                title = stringResource(R.string.change_period_dates),
-                value = if (period != null) periodDatesLabel(period) else null,
-                icon = R.drawable.ic_calendar_outline,
-                enabled = period != null && !isUpdatingPeriod,
-                onClick = { period?.let { onEditPeriod(it.id) } },
-            )
-            if (period != null) {
-                HorizontalDivider(
-                    color = colors.surfaceContainer,
-                )
-                CalendarEditRow(
-                    title = stringResource(R.string.remove_period),
-                    value = stringResource(R.string.remove_period_description),
-                    icon = R.drawable.ic_trash_outline,
-                    enabled = !isUpdatingPeriod,
-                    destructive = true,
-                    onClick = { onEvent(CalendarEvent.RemovePeriod(period.id)) },
-                )
-            }
-            if (recordEvent != null) {
-                HorizontalDivider(
-                    color = colors.surfaceContainer,
-                )
-                CalendarEditRow(
-                    title = stringResource(
-                        if (recordEvent == CalendarEvent.EndPeriod) R.string.period_ends else R.string.period_starts,
-                    ),
-                    value = null,
-                    icon = R.drawable.ic_calendar,
-                    enabled = state.selectedDay != null && !date.isAfter(state.currentDate) && !isUpdatingPeriod,
-                    showChevron = false,
-                    onClick = { onEvent(recordEvent) },
-                )
-            }
-            if (errorResource != null) {
-                Text(
-                    text = stringResource(errorResource),
-                    modifier = Modifier.padding(horizontal = spacing.medium),
-                    color = MaterialTheme.colorScheme.error,
-                    style = Theme.typography.bodyMedium,
-                )
-            }
+//            CalendarEditRow(
+//                title = stringResource(R.string.change_period_dates),
+//                value = if (period != null) periodDatesLabel(period) else null,
+//                icon = R.drawable.ic_calendar_outline,
+//                enabled = true,
+//                onClick = { period?.let { onEditPeriod(it.id) } },
+//            )
+//            if (period != null) {
+//                HorizontalDivider(
+//                    color = Theme.colors.surfaceContainer,
+//                )
+//                CalendarEditRow(
+//                    title = stringResource(R.string.remove_period),
+//                    value = stringResource(R.string.remove_period_description),
+//                    icon = R.drawable.ic_trash_outline,
+//                    enabled = true,
+//                    destructive = true,
+//                    onClick = { onEvent(CalendarEvent.RemovePeriod(period.id)) },
+//                )
+//            }
+//            if (recordEvent != null) {
+//                HorizontalDivider(
+//                    color = Theme.colors.surfaceContainer,
+//                )
+//                CalendarEditRow(
+//                    title = stringResource(
+//                        if (recordEvent == CalendarEvent.EndPeriod) R.string.period_ends else R.string.period_starts,
+//                    ),
+//                    value = null,
+//                    icon = R.drawable.ic_calendar,
+//                    enabled = true,
+//                    showChevron = false,
+//                    onClick = { onEvent(recordEvent) },
+//                )
+//            }
         }
     }
 }

@@ -7,26 +7,15 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
-data class CalendarUiState(
-    val history: List<Period> = emptyList(),
+data class CalendarViewState(
     val currentDate: LocalDate = LocalDate.now(),
     val selectedMonth: YearMonth = YearMonth.from(currentDate),
-    val selectedDate: LocalDate? = currentDate,
+    val selectedDate: LocalDate = currentDate,
     val calendarDays: List<CalendarDayInfo> = emptyList(),
-    val calendarDaysFailed: Boolean = false,
     val periodEdit: CalendarPeriodEditState? = null,
-    val isRemovingPeriod: Boolean = false,
-    val removePeriodFailed: Boolean = false,
-    val isRecordingPeriod: Boolean = false,
     val recordPeriodError: CalendarPeriodEditError? = null,
-    val isDayDetailsOpen: Boolean = false,
-) {
-    internal val selectedDay: CalendarDayInfo?
-        get() = calendarDays.firstOrNull { it.date == selectedDate }
-
-    internal val selectedPeriod: Period?
-        get() = selectedDay?.actualPeriod
-}
+    val selectedDayInfo: CalendarDayInfo? = null
+)
 
 data class CalendarPeriodEditState(
     val period: Period,

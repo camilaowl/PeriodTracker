@@ -3,26 +3,18 @@ package com.ca.periodtracker.ui.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ca.domain.model.CurrentCycle
-import com.ca.domain.model.CyclePhase
 import com.ca.domain.model.Period
 import com.ca.domain.repository.CalendarRepository
 import com.ca.domain.repository.InvalidPeriodRecordException
 import com.ca.domain.repository.PeriodRecordNotFoundException
 import com.ca.domain.repository.SettingsRepository
-import com.ca.domain.utils.CycleCalculator
 import com.ca.periodtracker.core.domain.CurrentDateSource
 import com.ca.periodtracker.core.domain.PeriodRecordValidator
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -37,188 +29,72 @@ class CalendarViewModel(
     private val settings: SettingsRepository,
     private val dateSource: CurrentDateSource,
 ) : ViewModel() {
-    init {
-        dateSource.refresh()
-    }
 
-    private val mutableState = MutableStateFlow(CalendarUiState(currentDate = dateSource.today.value))
-    private val effectChannel = Channel<CalendarEffect>(Channel.CONFLATED)
-    internal val effects = effectChannel.receiveAsFlow()
-
-    private val validator = PeriodRecordValidator { dateSource.today.value }
-    private val calculator = CycleCalculator()
-
-    internal val selectedCycle = combine(
-        mutableState.map { it.selectedDate }.distinctUntilChanged(),
-        dateSource.today,
-        calendarRepository.observePeriods(),
-        settings.userPreferencies(),
-    ) { date, today, periods, preferences ->
-        if (date == null) return@combine null
-        val cycle = calculator.calculate(periods, preferences, date).currentCycle ?: return@combine null
-        val cycleOnDate = if (date.isAfter(today) && cycle.period.isOngoing) {
-            cycle.copy(phase = CyclePhase.UNKNOWN)
-        } else {
-            cycle
-        }
-        SelectedCalendarCycle(date, cycleOnDate)
-    }
-        .map { Result.success(it) }
-        .catch { emit(Result.failure(it)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue = null)
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val state: StateFlow<CalendarUiState> = mutableState
-        .map { it.selectedMonth }
-        .distinctUntilChanged()
-        .flatMapLatest { month ->
-            val monthDays = calendarRepository.calendarDaysForRange(month.atDay(1), month.atEndOfMonth())
-                .map { Result.success(it) }
-                .onStart { emit(Result.success(emptyList())) }
-                .catch { emit(Result.failure(it)) }
-
-            combine(dateSource.today, mutableState, monthDays) { today, uiState, days ->
-                uiState.copy(
-                    currentDate = today,
-                    selectedMonth = month,
-                    calendarDays = days.getOrDefault(emptyList()),
-                    calendarDaysFailed = days.isFailure,
-                )
-            }
-        }
+    private val _state = MutableStateFlow(CalendarViewState(currentDate = dateSource.today.value))
+    val state: StateFlow<CalendarViewState> = _state
+        .onStart { loadData() }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = mutableState.value,
+            initialValue = _state.value,
         )
 
-    fun onEvent(event: CalendarEvent) {
-        val current = mutableState.value
-        if (current.isRemovingPeriod || current.isRecordingPeriod) return
-        val edit = current.periodEdit
-        if (edit?.daysEditor?.isSaving == true) return
-        if (edit?.dateEditor?.isSaving == true &&
-            event !is CalendarEvent.ChangePeriodEditDate
-        ) return
+    private val _effect = Channel<CalendarEffect>(Channel.BUFFERED)
+    internal val effect = _effect.receiveAsFlow()
 
+    private val validator = PeriodRecordValidator { dateSource.today.value }
+
+    private fun loadData() {
+
+    }
+
+    fun onEvent(event: CalendarEvent) {
         when (event) {
-            is CalendarEvent.ChangeMonth -> {
-                mutableState.update { state ->
-                    val month = state.selectedMonth.plusMonths(event.offset)
-                    state.copy(
-                        selectedMonth = month,
-                        isDayDetailsOpen = state.isDayDetailsOpen && month == state.selectedMonth,
-                    )
+            is CalendarEvent.NextMonth -> {
+                _state.update { state ->
+                    state.copy(selectedMonth = state.selectedMonth.plusMonths(1))
+                }
+            }
+            is CalendarEvent.PrevMonth -> {
+                _state.update { state ->
+                    state.copy(selectedMonth = state.selectedMonth.minusMonths(1))
                 }
             }
             is CalendarEvent.SelectDate -> {
-                mutableState.update { state ->
-                    if (state.selectedDate == event.date) {
-                        state.copy(
-                            isDayDetailsOpen = true,
-                            periodEdit = null,
-                            removePeriodFailed = false,
-                            recordPeriodError = null,
-                        )
-                    } else {
-                        state.copy(selectedDate = event.date, isDayDetailsOpen = false)
+                if (state.value.selectedDate == event.date) {
+                    setEffect(CalendarEffect.ShowPeriodEdit)
+                } else {
+                    _state.update { state ->
+                        state.copy(selectedDate = event.date)
                     }
                 }
+
             }
-            CalendarEvent.DismissDayDetails -> mutableState.update { it.copy(isDayDetailsOpen = false) }
             CalendarEvent.StartPeriod -> recordPeriod(ending = false)
             CalendarEvent.EndPeriod -> recordPeriod(ending = true)
             is CalendarEvent.EditPeriod -> {
-                val period = state.value.selectedPeriod?.takeIf { it.id == event.id } ?: return
-                val lastRecordedDay = period.endDate ?: dateSource.today.value
-                val days = CalendarPeriodDaysEditState(period.startDate..lastRecordedDay)
-                mutableState.update { it.copy(periodEdit = CalendarPeriodEditState(period, daysEditor = days)) }
-                effectChannel.trySend(CalendarEffect.ShowPeriodEdit(period.id))
+                _effect.trySend(CalendarEffect.ShowPeriodEdit)
             }
             is CalendarEvent.RemovePeriod -> removePeriod(event.id)
-            is CalendarEvent.TogglePeriodDay -> updatePeriodDaysEditor { editor ->
-                val date = event.date
-                if (date !in editor.recordedDays) return@updatePeriodDaysEditor editor
-                val deselectedDays = if (date in editor.deselectedDays) {
-                    editor.deselectedDays - date
-                } else {
-                    editor.deselectedDays + date
-                }
-                editor.copy(deselectedDays = deselectedDays, error = null)
-            }
-            CalendarEvent.SavePeriodDays -> savePeriodDays()
+            is CalendarEvent.SavePeriodDays -> savePeriodDays()
             is CalendarEvent.EditPeriodDate -> openPeriodDateEditor(event.field)
-            is CalendarEvent.ChangePeriodEditDate -> updatePeriodDateEditor { editor ->
-                if (editor.date == event.date) editor else editor.copy(date = event.date, error = null)
-            }
-            is CalendarEvent.SavePeriodEditDate -> savePeriodDate(event.date)
-            CalendarEvent.CancelPeriodEditDate -> updatePeriodDateEditor { null }
-            CalendarEvent.DismissPeriodEdit -> mutableState.update { it.copy(periodEdit = null) }
         }
+    }
+
+    private fun setEffect(effect: CalendarEffect) {
+        _effect.trySend(effect)
     }
 
     private fun recordPeriod(ending: Boolean) {
-        val day = state.value.selectedDay ?: return
-        val date = day.date
-        val period = day.actualPeriod
-        if (date != mutableState.value.selectedDate || date.isAfter(dateSource.today.value)) return
-        if (ending && period?.isOngoing != true || !ending && period != null) return
 
-        mutableState.update {
-            it.copy(isRecordingPeriod = true, recordPeriodError = null, removePeriodFailed = false)
-        }
-        viewModelScope.launch {
-            val error = if (period == null) {
-                savePeriod { Period(startDate = date) }
-            } else {
-                savePeriodUpdate(period.id) { current ->
-                    if (!current.isOngoing) throw PeriodRecordNotFoundException(current.id)
-                    current.copy(endDate = date)
-                }
-            }
-
-            mutableState.update {
-                it.copy(
-                    isRecordingPeriod = false,
-                    recordPeriodError = error,
-                    isDayDetailsOpen = it.isDayDetailsOpen && error != null,
-                )
-            }
-        }
     }
 
     private fun removePeriod(id: Long) {
-        val selection = state.value
-        val date = selection.selectedDate ?: return
-        if (selection.selectedPeriod?.id != id || date != mutableState.value.selectedDate) return
 
-        mutableState.update {
-            it.copy(isRemovingPeriod = true, removePeriodFailed = false, recordPeriodError = null)
-        }
-        viewModelScope.launch {
-            val removed = try {
-                calendarRepository.delete(id)
-                true
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: PeriodRecordNotFoundException) {
-                true
-            } catch (_: Exception) {
-                false
-            }
-
-            mutableState.update {
-                it.copy(
-                    isRemovingPeriod = false,
-                    removePeriodFailed = !removed,
-                    isDayDetailsOpen = it.isDayDetailsOpen && !removed,
-                )
-            }
-        }
     }
 
     private fun openPeriodDateEditor(field: CalendarPeriodDateField) {
-        mutableState.update { state ->
+        _state.update { state ->
             val edit = state.periodEdit ?: return@update state
             if (edit.daysEditor?.deselectedDays?.isNotEmpty() == true) return@update state
             val date = when (field) {
@@ -230,7 +106,7 @@ class CalendarViewModel(
     }
 
     private fun savePeriodDays() {
-        val edit = mutableState.value.periodEdit ?: return
+        val edit = _state.value.periodEdit ?: return
         val editor = edit.daysEditor ?: return
         if (edit.dateEditor != null || editor.deselectedDays.isEmpty()) return
         val range = editor.selectedRange ?: return
@@ -247,7 +123,7 @@ class CalendarViewModel(
                 )
             }
             if (error == null) {
-                mutableState.update { it.copy(periodEdit = null) }
+                _state.update { it.copy(periodEdit = null) }
             } else {
                 updatePeriodDaysEditor { it.copy(isSaving = false, error = error) }
             }
@@ -257,7 +133,7 @@ class CalendarViewModel(
     private fun updatePeriodDaysEditor(
         transform: (CalendarPeriodDaysEditState) -> CalendarPeriodDaysEditState,
     ) {
-        mutableState.update { state ->
+        _state.update { state ->
             val edit = state.periodEdit ?: return@update state
             val editor = edit.daysEditor ?: return@update state
             if (edit.dateEditor != null) return@update state
@@ -266,7 +142,7 @@ class CalendarViewModel(
     }
 
     private fun savePeriodDate(date: LocalDate) {
-        val edit = mutableState.value.periodEdit ?: return
+        val edit = _state.value.periodEdit ?: return
         val editor = edit.dateEditor ?: return
 
         updatePeriodDateEditor { it.copy(date = date, isSaving = true, error = null) }
@@ -279,7 +155,7 @@ class CalendarViewModel(
             }
 
             if (error == null) {
-                mutableState.update { it.copy(periodEdit = null) }
+                _state.update { it.copy(periodEdit = null) }
             } else {
                 updatePeriodDateEditor { current ->
                     current.copy(
@@ -316,7 +192,7 @@ class CalendarViewModel(
     private fun updatePeriodDateEditor(
         transform: (CalendarPeriodDateEditState) -> CalendarPeriodDateEditState?,
     ) {
-        mutableState.update { state ->
+        _state.update { state ->
             val edit = state.periodEdit ?: return@update state
             val editor = edit.dateEditor ?: return@update state
             state.copy(periodEdit = edit.copy(dateEditor = transform(editor)))

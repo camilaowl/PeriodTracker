@@ -54,7 +54,8 @@ import java.util.Locale
 fun Calendar(
     month: YearMonth,
     dayStyles: Map<LocalDate, CalendarDayStyle>,
-    onMonthChange: (YearMonth) -> Unit,
+    onNextMonth: () -> Unit,
+    onPrevMonth: () -> Unit,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     locale: Locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT,
@@ -86,7 +87,7 @@ fun Calendar(
         ) {
             val previousMonth = stringResource(R.string.previous_month)
             TextButton(
-                onClick = { onMonthChange(month.minusMonths(1)) },
+                onClick = { onPrevMonth() },
                 modifier = Modifier.size(48.dp),
                 contentPadding = PaddingValues(0.dp),
             ) {
@@ -107,7 +108,7 @@ fun Calendar(
             )
             val nextMonth = stringResource(R.string.next_month)
             TextButton(
-                onClick = { onMonthChange(month.plusMonths(1)) },
+                onClick = { onNextMonth() },
                 modifier = Modifier.size(48.dp),
                 contentPadding = PaddingValues(0.dp),
             ) {
@@ -277,7 +278,8 @@ private fun CalendarPreview() {
         Calendar(
             month = month,
             dayStyles = dayStyles,
-            onMonthChange = { month = it },
+            onNextMonth = { month = month.plusMonths(1) },
+            onPrevMonth = { month = month.minusMonths(1) },
             onDayClick = { selectedDate = it },
             locale = Locale.UK,
             selectedDate = selectedDate,
