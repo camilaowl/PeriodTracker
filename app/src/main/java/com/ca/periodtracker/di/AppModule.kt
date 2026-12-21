@@ -5,6 +5,7 @@ import com.ca.domain.utils.CycleCalculator
 import com.ca.utils.CurrentDateSource
 import com.ca.periodtracker.ui.settings.SettingsViewModel
 import com.ca.periodtracker.ui.calendar.CalendarViewModel
+import com.ca.periodtracker.ui.calendar.periodeditbottomdialog.BottomDialogViewModel
 import com.ca.periodtracker.ui.home.HomeViewModel
 import com.ca.periodtracker.ui.statistics.StatsViewModel
 import org.koin.core.module.dsl.singleOf
@@ -18,5 +19,6 @@ val appModule = module {
     viewModelOf(::SettingsViewModel)
     viewModelOf(::HomeViewModel)
     viewModelOf(::CalendarViewModel)
+    viewModelOf(::BottomDialogViewModel)
     viewModelOf(::StatsViewModel)
 }

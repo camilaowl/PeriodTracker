@@ -6,6 +6,8 @@
     <plurals name="relative_past"><item quantity="one">%1$d day ago</item><item quantity="other">%1$d days ago</item></plurals>
     <string name="period_starts">Period Starts</string>
     <string name="period_ends">Period Ends</string>
+    <string name="set_period_started">Set period started</string>
+    <string name="set_period_ended">Set period ended</string>
     <string name="cycle_phase">Cycle phase</string>
     <string name="estimated_follicular_phase">Estimated follicular phase</string>
     <string name="estimated_luteal_phase">Estimated luteal phase</string>
@@ -13,8 +15,6 @@
     <string name="next_period">Next period</string>
     <string name="app_name">Period Tracker</string>
     <string name="local_only_notice">Stored only on this device. Uninstalling or clearing app data permanently deletes your history.</string>
-    <string name="add_period">Add period</string>
-    <string name="edit_period">Edit period</string>
     <string name="period_details_title">Edit Period</string>
     <string name="period_details_drag_handle">Drag handle</string>
     <string name="change_period_dates">Change Period Dates</string>
@@ -23,19 +23,9 @@
     <string name="remove_period_description">Delete period dates</string>
     <string name="remove_period_failed">Could not remove this period. Please try again.</string>
     <string name="period_days_selection_error">Keep at least one day selected, with no gaps between selected days.</string>
-    <string name="edit_start_date">Edit start date</string>
-    <string name="edit_end_date">Edit end date</string>
-    <string name="start_date">Start date</string>
-    <string name="end_date">End date</string>
-    <string name="ongoing_period">Ongoing period</string>
     <string name="not_set">Not set</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
-    <string name="delete">Delete</string>
-    <string name="delete_period_title">Delete period?</string>
-    <string name="delete_period_message">This removes the entry permanently and recalculates your estimates.</string>
-    <string name="period_saved">Period saved</string>
-    <string name="period_deleted">Period deleted</string>
     <string name="operation_failed">Could not save your changes. Your input is preserved. Please try again.</string>
     <string name="load_failed">Could not load period history.</string>
     <string name="retry">Retry</string>
@@ -52,7 +42,6 @@
     <string name="first_period_prompt">Record the start of your first period to begin. Your history stays on this device.</string>
     <string name="period_started">Period Started</string>
     <string name="period_ended">Period Ended</string>
-    <string name="confirm_date">Confirm date</string>
     <string name="current_cycle_day">Cycle day</string>
     <string name="cycle_day">Cycle Day %1$d</string>
     <plurals name="ongoing_duration">
@@ -83,7 +72,6 @@
     <string name="calendar_estimate_notice">Calendar estimates do not confirm ovulation or fertility and are not a reliable method of contraception.</string>
     <string name="predictions_uncertain">The predicted start has passed. These estimates are uncertain until a new period is recorded.</string>
     <string name="record_unavailable">This period is no longer available. Select another recorded period.</string>
-    <string name="resolve_active_period">Record the end of the ongoing period before starting another. No end date will be assigned automatically.</string>
     <string name="today">Today</string>
     <string name="selected_date">Selected date</string>
     <string name="previous_month">Previous month</string>
@@ -96,12 +84,6 @@
     <string name="calendar_no_day_details">No cycle details for this date.</string>
     <string name="calendar_cycle_phase_unknown">Cycle phase unknown</string>
     <string name="no_recorded_cycle">No recorded cycle for this date</string>
-    <string name="record_period_start">Record period start</string>
-    <string name="record_period_end">Record period end</string>
-    <string name="close">Close</string>
-    <string name="period_start_value">Period start: %1$s</string>
-    <string name="period_end_value">Period end: %1$s</string>
-    <string name="inclusive_end_hint">The end date is the last day of bleeding, included in the duration.</string>
     <string name="average_cycle">Average cycle length</string>
     <string name="average_period">Average period duration</string>
     <string name="completed_cycles">Completed cycles</string>

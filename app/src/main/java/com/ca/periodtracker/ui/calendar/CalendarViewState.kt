@@ -3,10 +3,8 @@ package com.ca.periodtracker.ui.calendar
 import com.ca.domain.model.CalendarDayInfo
 import com.ca.domain.model.CurrentCycle
 import com.ca.domain.model.Period
-import com.ca.periodtracker.core.domain.PeriodValidationError
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 
 data class CalendarViewState(
     val currentDate: LocalDate = LocalDate.now(),
@@ -14,47 +12,8 @@ data class CalendarViewState(
     val selectedDate: LocalDate = currentDate,
     val calendarDays: List<CalendarDayInfo> = emptyList(),
     val selectedDayInfo: CalendarDayInfo? = null,
-    val currentCycle: CurrentCycle? = null
+    val currentCycle: CurrentCycle? = null,
+    val periods: List<Period> = emptyList(),
 )
 
-data class CalendarPeriodEditState(
-    val period: Period,
-    val dateEditor: CalendarPeriodDateEditState? = null,
-    val daysEditor: CalendarPeriodDaysEditState? = null,
-)
-
-data class CalendarPeriodDaysEditState(
-    val recordedDays: ClosedRange<LocalDate>,
-    val deselectedDays: Set<LocalDate> = emptySet(),
-    val isSaving: Boolean = false,
-    val error: CalendarPeriodEditError? = null,
-) {
-    internal val selectedRange: ClosedRange<LocalDate>?
-        get() {
-            val selectedCount = ChronoUnit.DAYS.between(recordedDays.start, recordedDays.endInclusive) +
-                1 - deselectedDays.size
-            if (selectedCount <= 0) return null
-
-            var start = recordedDays.start
-            var end = recordedDays.endInclusive
-            while (start in deselectedDays) start = start.plusDays(1)
-            while (end in deselectedDays) end = end.minusDays(1)
-
-            return (start..end).takeIf { ChronoUnit.DAYS.between(start, end) + 1 == selectedCount }
-        }
-}
-
-data class CalendarPeriodDateEditState(
-    val field: CalendarPeriodDateField,
-    val date: LocalDate,
-    val isSaving: Boolean = false,
-    val error: CalendarPeriodEditError? = null,
-)
-
-enum class CalendarPeriodDateField { Start, End }
-
-sealed interface CalendarPeriodEditError {
-    data class InvalidDate(val validationError: PeriodValidationError) : CalendarPeriodEditError
-    data object RecordUnavailable : CalendarPeriodEditError
-    data object SaveFailed : CalendarPeriodEditError
-}
+internal fun Period.recordedDays(today: LocalDate): ClosedRange<LocalDate> = startDate..(endDate ?: today)

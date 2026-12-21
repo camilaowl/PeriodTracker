@@ -1,8 +1,5 @@
 package com.ca.periodtracker.ui.calendar
 
-import android.icu.text.DateFormat
-import android.icu.util.TimeZone
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +7,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -25,30 +20,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.ca.domain.model.CalendarDayInfo
-import com.ca.domain.model.Period
 import com.ca.periodtracker.R
 import com.ca.periodtracker.navigation.LocalNavigator
-import com.ca.periodtracker.ui.designsystem.components.bottomsheetdialog.AppBottomSheet
+import com.ca.periodtracker.ui.calendar.periodeditbottomdialog.BottomDialogViewState
+import com.ca.periodtracker.ui.calendar.periodeditbottomdialog.CalendarEditBottomSheet
 import com.ca.periodtracker.ui.designsystem.components.calendar.Calendar
+import com.ca.periodtracker.ui.designsystem.components.calendar.CalendarDayStyle
 import com.ca.periodtracker.ui.designsystem.components.calendar.toDayStyle
 import com.ca.periodtracker.ui.designsystem.components.topbar.AppTopBar
-import com.ca.periodtracker.ui.designsystem.components.toPickerMillis
 import com.ca.periodtracker.ui.designsystem.theme.Theme
 import com.ca.periodtracker.ui.designsystem.utils.formatDate
 import com.ca.periodtracker.ui.designsystem.utils.resourceId
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalDate
 import java.time.YearMonth
-import java.util.Date
 
 @Composable
 internal fun CalendarScreen() {
@@ -56,13 +49,13 @@ internal fun CalendarScreen() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var showBottomDialog by rememberSaveable { mutableStateOf(false) }
+    var periodEditDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
     LaunchedEffect(viewModel, lifecycle) {
-        viewModel.effect.collect { effect ->
-            when (effect) {
-                is CalendarEffect.ShowPeriodEdit -> {
-                    showBottomDialog = true
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.effect.collect { effect ->
+                when (effect) {
+                    is CalendarEffect.ShowPeriodEdit -> periodEditDate = effect.date
                 }
             }
         }
@@ -89,28 +82,16 @@ internal fun CalendarScreen() {
         }
     }
 
-    if (showBottomDialog) {
-        CalendarDayDetailsSheet(
-            date = state.selectedDate,
-            state = state,
-            onDismiss = { showBottomDialog = false },
-            onEditPeriod = { periodId ->
-                viewModel.onEvent(CalendarEvent.EditPeriod(periodId))
-            },
-            onEvent = viewModel::onEvent,
+    periodEditDate?.let { date ->
+        CalendarEditBottomSheet(
+            initialState = BottomDialogViewState(
+                selectedDate = date,
+                currentDate = state.currentDate,
+                periods = state.periods,
+            ),
+            onDismiss = { periodEditDate = null },
         )
     }
-
-//    PeriodEditBottomSheet(
-//        state = edit,
-//        selectedDate = state.selectedDate,
-//        today = state.currentDate,
-//        onDismiss = { viewModel.onEvent(CalendarEvent.DismissBottomSheetDialog) },
-//        onSaveDays = { viewModel.onEvent(CalendarEvent.SavePeriodDays) },
-//        onDateChange = { viewModel.onEvent(CalendarEvent.ChangePeriodEditDate(it)) },
-//        onSaveDate = { viewModel.onEvent(CalendarEvent.SavePeriodEditDate(it)) },
-//        onCancelDateEdit = { viewModel.onEvent(CalendarEvent.CancelPeriodEditDate) },
-//    )
 }
 
 @Composable
@@ -118,8 +99,14 @@ private fun CalendarContent(
     state: CalendarViewState,
     onEvent: (CalendarEvent) -> Unit
 ) {
-    val dayStyles = remember(state.calendarDays) {
-        state.calendarDays.associate { it.date to it.toDayStyle() }
+    val dayStyles = remember(state.calendarDays, state.periods, state.selectedMonth, state.currentDate) {
+        state.calendarDays.associate { it.date to it.toDayStyle() }.toMutableMap().apply {
+            val recordedRanges = state.periods.map { it.recordedDays(state.currentDate) }
+            for (day in 1..state.selectedMonth.lengthOfMonth()) {
+                val date = state.selectedMonth.atDay(day)
+                if (recordedRanges.any { date in it }) put(date, CalendarDayStyle.RecordedPeriod)
+            }
+        }
     }
 
     Column(
@@ -191,120 +178,4 @@ private fun SelectedDayInfo(day: CalendarDayInfo) {
             }
         }
     }
-}
-
-@Composable
-private fun CalendarDayDetailsSheet(
-    date: LocalDate,
-    state: CalendarViewState,
-    onDismiss: () -> Unit,
-    onEditPeriod: (Long) -> Unit,
-    onEvent: (CalendarEvent) -> Unit,
-) {
-
-    AppBottomSheet(
-        onDismissRequest = onDismiss,
-        dismissEnabled = true,
-        containerColor = Theme.colors.surface,
-        dragHandle = {
-            val description = stringResource(R.string.period_details_drag_handle)
-            Box(
-                modifier = Modifier
-                    .padding(vertical = Theme.spacing.small + Theme.spacing.extraSmall)
-                    .size(width = Theme.spacing.extraLarge, height = Theme.spacing.extraSmall)
-                    .background(Theme.colors.onSurface.copy(alpha = 0.2f), CircleShape)
-                    .semantics { contentDescription = description },
-            )
-        },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Theme.spacing.large)
-                .padding(bottom = Theme.spacing.extraLarge),
-        ) {
-            Text(
-                text = stringResource(R.string.period_details_title),
-                modifier = Modifier.semantics { heading() },
-                style = Theme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = Theme.colors.onSurface,
-            )
-            Text(
-                text = formatDate(date),
-                modifier = Modifier.padding(bottom = Theme.spacing.large),
-                style = Theme.typography.bodyMedium,
-                color = Theme.colors.onSurface.copy(alpha = Theme.alphas.subdued),
-            )
-//            CalendarEditRow(
-//                title = stringResource(R.string.change_period_dates),
-//                value = if (period != null) periodDatesLabel(period) else null,
-//                icon = R.drawable.ic_calendar_outline,
-//                enabled = true,
-//                onClick = { period?.let { onEditPeriod(it.id) } },
-//            )
-//            if (period != null) {
-//                HorizontalDivider(
-//                    color = Theme.colors.surfaceContainer,
-//                )
-//                CalendarEditRow(
-//                    title = stringResource(R.string.remove_period),
-//                    value = stringResource(R.string.remove_period_description),
-//                    icon = R.drawable.ic_trash_outline,
-//                    enabled = true,
-//                    destructive = true,
-//                    onClick = { onEvent(CalendarEvent.RemovePeriod(period.id)) },
-//                )
-//            }
-//            if (recordEvent != null) {
-//                HorizontalDivider(
-//                    color = Theme.colors.surfaceContainer,
-//                )
-//                CalendarEditRow(
-//                    title = stringResource(
-//                        if (recordEvent == CalendarEvent.EndPeriod) R.string.period_ends else R.string.period_starts,
-//                    ),
-//                    value = null,
-//                    icon = R.drawable.ic_calendar,
-//                    enabled = true,
-//                    showChevron = false,
-//                    onClick = { onEvent(recordEvent) },
-//                )
-//            }
-        }
-    }
-}
-
-@Composable
-private fun periodDatesLabel(period: Period): String {
-    val end = period.endDate
-    if (end == null) {
-        return stringResource(
-            R.string.period_dates_range,
-            formatDate(period.startDate),
-            stringResource(R.string.ongoing_period),
-        )
-    }
-    if (period.startDate.year != end.year) {
-        return stringResource(
-            R.string.period_dates_range,
-            formatDate(period.startDate),
-            formatDate(end),
-        )
-    }
-
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) {
-        DateFormat.getInstanceForSkeleton("MMMd", locale).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-    }
-    val startLabel = formatter.format(Date(period.startDate.toPickerMillis()))
-    if (period.startDate == end) return startLabel
-    return stringResource(
-        R.string.period_dates_range,
-        startLabel,
-        formatter.format(Date(end.toPickerMillis())),
-    )
 }

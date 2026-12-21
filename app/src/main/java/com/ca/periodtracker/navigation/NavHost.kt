@@ -16,7 +16,7 @@ import com.ca.periodtracker.ui.home.HomeScreen
 internal fun AppNavHost(controller: NavHostController, modifier: Modifier = Modifier) {
     NavHost(
         navController = controller,
-        startDestination = MainRoute.Home,
+        startDestination = MainRoute.Calendar,
         modifier = modifier,
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
