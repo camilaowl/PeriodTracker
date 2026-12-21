@@ -22,6 +22,9 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Period Tracker"
+rootProject.name = "Eve"
 include(":app")
- 
+include(":core-domain")
+include(":core-database")
+include(":core-data")
+include(":core-datastore")

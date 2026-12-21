@@ -1,8 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room3)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -38,16 +37,16 @@ android {
     }
 }
 
-room3 {
-    schemaDirectory("$projectDir/schemas")
-}
-
 tasks.withType<Test>().configureEach {
     dependsOn("processReleaseMainManifest")
     systemProperty("periodtracker.releaseManifest", layout.buildDirectory.file("intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml").get().asFile.absolutePath)
 }
 
 dependencies {
+    implementation(project(":core-domain"))
+    implementation(project(":core-database"))
+    implementation(project(":core-data"))
+    implementation(project(":core-datastore"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -58,11 +57,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.room3.runtime)
-    implementation(libs.androidx.sqlite.bundled)
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.core)
-    ksp(libs.androidx.room3.compiler)
+    implementation(libs.koin.android)
+    implementation(libs.koin.compose.viewmodel)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
